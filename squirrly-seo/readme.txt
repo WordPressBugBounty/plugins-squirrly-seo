@@ -4,7 +4,7 @@ Donate link: https://plugin.squirrly.co/squirrly-seo-pricing/
 Tags: SEO, AEO, GEO, schema, sitemap
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 14.2.14
+Stable tag: 14.2.15
 Requires PHP: 7.0
 License: GPLv2 or later
 
@@ -135,6 +135,9 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 7. Squirrly SEO - SEO Briefcase
 
 == Changelog ==
+= 14.2.15 =
+* Fix: Security: Squirrly Cloud requests use HTTPS and check the server's certificate. Servers that can't still connect, as before.
+
 = 14.2.14 =
 * Fix: Security: password-protected posts keep their text out of the page descriptions.
 * Fix: Posts published in the block editor or on a schedule are sent to IndexNow automatically.

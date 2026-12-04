@@ -59,6 +59,29 @@ class SQ_Classes_RemoteController
     protected static $healingSignature = false;
 
     /**
+     * True while apiCall() looks for the way this server can reach the Cloud: an SSL failure is then
+     * kept in $transportError for a retry instead of being shown.
+     *
+     * @var bool
+     */
+    protected static $probingTransport = false;
+
+    /** @var WP_Error|null */
+    protected static $transportError = null;
+
+    /**
+     * The ways to reach the Cloud, safest first: HTTPS with the certificate checked, HTTPS without the check
+     * (servers with an old or missing certificate list), plain HTTP (servers without SSL support).
+     *
+     * @var array
+     */
+    protected static $transportModes = array(
+        'verified'   => array( 'https://api.squirrly.co/v2/', true ),
+        'unverified' => array( 'https://api.squirrly.co/v2/', false ),
+        'http'       => array( 'http://api.squirrly.co/v2/', false ),
+    );
+
+    /**
      * Call the Squirrly Cloud Server
      *
      * @param  string $module
@@ -103,16 +126,36 @@ class SQ_Classes_RemoteController
                 $parameters = "?" . http_build_query($args);
             }
 
-            //call it with http to prevent curl issues with ssls
-            $url = self::cleanUrl(_SQ_APIV2_URL_ . $module . $parameters);
-
             if ($options['method'] == 'post') {
                 $options['body'] = $args;
             }
 
-            self::attachSignedHeaders($module, $url, $options, $args);
+            //HTTPS with the certificate checked whenever this server can do it; older servers fall back (see getTransports)
+            $transports = self::getTransports($options);
+            $last       = count($transports) - 1;
+            $response   = false;
 
-            $response = self::sq_wpcall($url, $options);
+            foreach ($transports as $i => $transport) {
+                $url                  = self::cleanUrl($transport['url'] . $module . $parameters);
+                $options['sslverify'] = $transport['verify'];
+
+                self::attachSignedHeaders($module, $url, $options, $args);
+
+                self::$probingTransport = ($i < $last);
+                self::$transportError   = null;
+                $response               = self::sq_wpcall($url, $options);
+                self::$probingTransport = false;
+
+                if (self::$transportError) {
+                    continue; //SSL failure on this server: try the next way
+                }
+
+                //only a call that waited for the answer proves the way works (a background call never sees an error)
+                if ($transport['mode'] !== '' && $response !== false && (!isset($options['blocking']) || $options['blocking'])) {
+                    self::saveTransport($transport['mode']);
+                }
+                break;
+            }
 
             if (is_string($response) && strpos($response, 'clock_skew:') !== false) {
                 if (preg_match('/"clock_skew:(\d+)"/', $response, $m)) {
@@ -230,6 +273,80 @@ class SQ_Classes_RemoteController
     }
 
     /**
+     * The ways to try for this call, in order.
+     * - Defined in wp-config.php (SQ_CHECK_SSL false or a custom _SQ_APIV2_URL_): only that.
+     * - A server that has reached the Cloud with the certificate checked never goes back to a weaker way, so a network
+     *   attacker can't force it to.
+     * - A server that never could tries the safer ways again once a day, then the way that worked last.
+     * - A background (non-blocking) call can't see errors: it uses the way that worked last.
+     *
+     * @param array $options
+     *
+     * @return array of array( url, verify, mode )
+     */
+    private static function getTransports($options)
+    {
+        if (!SQ_CHECK_SSL || _SQ_APIV2_URL_ !== self::$transportModes['verified'][0]) {
+            return array(array('url' => _SQ_APIV2_URL_, 'verify' => (bool) SQ_CHECK_SSL, 'mode' => ''));
+        }
+
+        $saved = get_option('sq_api_transport');
+        $saved = isset(self::$transportModes[$saved]) ? $saved : '';
+        $modes = array_keys(self::$transportModes);
+
+        if ($saved === 'verified') {
+            $modes = array('verified');
+        } elseif ($saved !== '') {
+            if (isset($options['blocking']) && !$options['blocking']) {
+                $modes = array($saved);
+            } elseif (get_transient('sq_api_transport_retry')) {
+                $modes = array_slice($modes, array_search($saved, $modes));
+            } else {
+                set_transient('sq_api_transport_retry', 1, DAY_IN_SECONDS);
+            }
+        } elseif (isset($options['blocking']) && !$options['blocking']) {
+            $modes = array('verified');
+        }
+
+        $transports = array();
+        foreach ($modes as $mode) {
+            $transports[] = array('url' => self::$transportModes[$mode][0], 'verify' => self::$transportModes[$mode][1], 'mode' => $mode);
+        }
+
+        return $transports;
+    }
+
+    /**
+     * Remember the way that reached the Cloud
+     *
+     * @param string $mode
+     */
+    private static function saveTransport($mode)
+    {
+        if (get_option('sq_api_transport') !== $mode) {
+            update_option('sq_api_transport', $mode, false);
+        }
+    }
+
+    /**
+     * An error from the server's SSL setup (certificates, SSL library, no HTTPS support), not a timeout or a Cloud outage
+     *
+     * @param WP_Error $error
+     *
+     * @return bool
+     */
+    private static function isSslError($error)
+    {
+        $message = $error->get_error_message();
+
+        if (preg_match('/timed out|timeout|resolve host|could not resolve|connection refused/i', $message)) {
+            return false;
+        }
+
+        return (bool) preg_match('/ssl|certificate|tls|https|openssl|cURL error (1|4|35|51|53|54|58|59|60|64|66|77|80|82|83|90|91):/i', $message);
+    }
+
+    /**
      * Use the WP remote call
      *
      * @param  $url
@@ -265,6 +382,15 @@ class SQ_Classes_RemoteController
         }
 
         if (is_wp_error($response)) {
+            //apiCall() is still looking for a way this server can use: keep the SSL error for a retry, show nothing yet
+            if (self::$probingTransport && self::isSslError($response)) {
+                self::$transportError = $response;
+                self::$lastHttpCode = 0;
+                self::$lastCall['code'] = 0;
+                self::$lastCall['wp_error'] = $response->get_error_code() . ': ' . $response->get_error_message();
+                return false;
+            }
+
             SQ_Classes_Error::setError($response->get_error_message());
             self::$lastHttpCode = 0; //server unreachable (DNS/timeout/SSL/network)
             self::$lastCall['code'] = 0;
