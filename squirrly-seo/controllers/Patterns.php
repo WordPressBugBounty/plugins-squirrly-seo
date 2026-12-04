@@ -71,12 +71,15 @@ class SQ_Controllers_Patterns extends SQ_Classes_FrontController
             foreach ($values as $name => $value) {
                 if ($name <> '' && !is_array($value) && $value <> '') {
 
-	                if ( strpos( $value, '%%' ) !== false ) { //in case there are still patterns from Yoast
-		                $value = preg_replace( '/%%([^\%\s]+)%%/', '{{$1}}', $value );
-	                }
+	                //Yoast (%%title%%) and Rank Math (%title%) patterns: only names that are Squirrly patterns are converted,
+	                //so a URL's %E4%B8... octets or a text like "50% off, 20% more" are left as written
+	                if ( strpos( $value, '%' ) !== false ) {
+		                $known = array_flip( (array) $this->patterns->getPatterns() );
+		                $value = preg_replace_callback( '/%%([^\%\s]+)%%|%([^\%\s]+)%/', function ( $m ) use ( $known ) {
+			                $name = ( isset( $m[2] ) && $m[2] !== '' ) ? $m[2] : $m[1];
 
-	                if ( strpos( $value, '%' ) !== false ) { //in case there are still patterns from Rank Math
-		                $value = preg_replace( '/%([^\%\s]+)%/', '{{$1}}', $value );
+			                return isset( $known[ '{{' . $name . '}}' ] ) ? '{{' . $name . '}}' : $m[0];
+		                }, $value );
 	                }
 
                     if(is_string($value) && $value <> '') {

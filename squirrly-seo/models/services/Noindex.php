@@ -31,7 +31,8 @@ class SQ_Models_Services_Noindex extends SQ_Models_Abstract_Seo {
 			return $robots;
 		}
 
-		if ( (int) $this->_post->sq->noindex == 1 ) {
+		//WooCommerce's Cart, Checkout and My Account stay noindex, as WooCommerce sets them (Squirrly replaces WooCommerce's robots tag)
+		if ( (int) $this->_post->sq->noindex == 1 || ( isset( $this->_post->ID ) && SQ_Classes_Helpers_Tools::isWooPrivatePage( $this->_post->ID ) ) ) {
 			$robots[] = 'noindex';
 		} else {
 			$robots[] = 'index';

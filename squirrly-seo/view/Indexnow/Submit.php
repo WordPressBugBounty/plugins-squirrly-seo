@@ -81,7 +81,7 @@ if ( ! isset( $view ) ) {
                             </div>
                         </h3>
                         <div class="col-10 small m-0 p-0">
-							<?php echo sprintf( esc_html__( "Boost AI discovery by making sure you reach the Retrieval layer of LLMs like ChatGPT, Claude, Perplexity, Gemini, Google AI Overviews, Google AI Mode. %sClick to read more on our AISQ website%s, to understand why this boosts your AI discoverability. Manually send URLs to the IndexNow API AND the Google Indexing API.", "squirrly-seo" ), '<a href="https://aisq.com/boost-ai-indexing-and-ai-search-engine-discovery/" target="_blank">', '</a>' ); ?>
+							<?php echo sprintf( esc_html__( "Send new and updated pages through IndexNow. Bing, Yandex, Seznam, Naver, Yep, the Internet Archive and Amazon get them right away, and Bing's index also feeds Copilot and ChatGPT search. Google finds your pages through your sitemap. %sRead more on our AISQ website%s.", "squirrly-seo" ), '<a href="https://aisq.com/boost-ai-indexing-and-ai-search-engine-discovery/" target="_blank">', '</a>' ); ?>
                         </div>
 
                         <div class="col-12 p-0 m-0 my-5">
@@ -110,10 +110,10 @@ if ( ! isset( $view ) ) {
                 <div class="col-12 m-0 p-0">
                     <div class="col-12 m-0 p-0 my-5">
                         <h3 class="py-0 card-title">
-							<?php echo esc_html__( "LLM Indexing History (sent to both Google Indexing API and IndexNow)", "squirrly-seo" ); ?>
+							<?php echo esc_html__( "LLM Indexing History (sent through IndexNow)", "squirrly-seo" ); ?>
                         </h3>
                         <div class="col-7 small m-0 p-0">
-							<?php echo esc_html__( "Check the log to see how your URLs were submited. Make sure your Google Search Console is connected.", "squirrly-seo" ); ?>
+							<?php echo esc_html__( "Check the log to see how your URLs were submitted.", "squirrly-seo" ); ?>
                         </div>
 						<?php if ( ! empty( $log ) ) { ?>
                             <div class="col-12 text-right m-0 p-0 my-1">

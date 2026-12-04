@@ -595,11 +595,10 @@ class SQ_Models_Assistant {
 	 */
 
 	public function checkRankingKeywords() {
-		if ( ! $this->_ranks ) { //only if there are websites
-			if ( $this->_ranks = SQ_Classes_RemoteController::getRanks( array( 'page' => 1 ) ) ) {
-				if ( is_wp_error( $this->_ranks ) ) {
-					$this->_ranks = array();
-				}
+		if ( $this->_ranks === null ) { //ask the Cloud once per load, also when there are no ranks
+			$this->_ranks = SQ_Classes_RemoteController::getRanks( array( 'page' => 1 ) );
+			if ( ! $this->_ranks || is_wp_error( $this->_ranks ) ) {
+				$this->_ranks = array();
 			}
 		}
 		if ( count( (array) $this->_ranks ) >= 3 ) {
@@ -610,13 +609,10 @@ class SQ_Models_Assistant {
 	}
 
 	public function checkRankingTop() {
-		if ( ! $this->_ranks ) { //only if there are websites
-			$args         = array();
-			$args['page'] = 1;
-			if ( $this->_ranks = SQ_Classes_RemoteController::getRanks( $args ) ) {
-				if ( is_wp_error( $this->_ranks ) ) {
-					$this->_ranks = array();
-				}
+		if ( $this->_ranks === null ) { //ask the Cloud once per load, also when there are no ranks
+			$this->_ranks = SQ_Classes_RemoteController::getRanks( array( 'page' => 1 ) );
+			if ( ! $this->_ranks || is_wp_error( $this->_ranks ) ) {
+				$this->_ranks = array();
 			}
 		}
 		if ( ! empty( $this->_ranks ) ) {

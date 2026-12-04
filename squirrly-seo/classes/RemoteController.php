@@ -1426,6 +1426,12 @@ class SQ_Classes_RemoteController
     {
         self::$apimethod = 'get'; //call method
 
+        //the list rarely changes: keep it a day so Keyword Research doesn't wait on it at every load
+        $cache = 'sq_kr_countries_' . md5( serialize( $args ) );
+        if ( $data = get_transient( $cache ) ) {
+            return $data;
+        }
+
         $json = json_decode(self::apiCall('api/kr/countries', $args));
 
         if (isset($json->error) && $json->error <> '') {
@@ -1435,6 +1441,7 @@ class SQ_Classes_RemoteController
         }
 
         if (!empty($json->data)) {
+            set_transient( $cache, $json->data, DAY_IN_SECONDS );
             return $json->data;
         }
 
@@ -1451,6 +1458,12 @@ class SQ_Classes_RemoteController
     {
         self::$apimethod = 'get'; //call method
 
+        //the list rarely changes: keep it a day so Keyword Research doesn't wait on it at every load
+        $cache = 'sq_kr_languages_' . md5( serialize( $args ) );
+        if ( $data = get_transient( $cache ) ) {
+            return $data;
+        }
+
         $json = json_decode(self::apiCall('api/kr/languages', $args));
 
         if (isset($json->error) && $json->error <> '') {
@@ -1460,6 +1473,7 @@ class SQ_Classes_RemoteController
         }
 
         if (!empty($json->data)) {
+            set_transient( $cache, $json->data, DAY_IN_SECONDS );
             return $json->data;
         }
 
@@ -1993,6 +2007,20 @@ class SQ_Classes_RemoteController
         }
 
         return false;
+    }
+
+    /**
+     * Send a Focus Page's site_signals only: no audit and no crawl (Squirrly Cloud keeps the latest, once per page per hour)
+     * Fire-and-forget, like the other background calls
+     *
+     * @param array $args post_id = the Cloud user_post_id, site_signals = JSON
+     * @return void
+     */
+    public static function sendFocusSignals($args = array())
+    {
+        self::$apimethod = 'post'; //post call
+
+        self::apiCall('api/posts/focus-signals', $args, ['blocking' => false]);
     }
 
     public static function updateFocusPage($args = array())

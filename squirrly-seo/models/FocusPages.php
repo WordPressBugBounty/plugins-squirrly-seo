@@ -168,6 +168,48 @@ class SQ_Models_FocusPages {
 		}
 	}
 	/**
+	 * Send the site signals of a Focus Page to Squirrly Cloud, at most once per page per hour, without an audit.
+	 * Until now they went only with add and recheck, so most Focus Pages on Squirrly Cloud had none.
+	 *
+	 * @param int $user_post_id the Cloud's Focus Page id
+	 * @param int $wp_post_id the WordPress post
+	 *
+	 * @return void
+	 */
+	public function sendSignals( $user_post_id, $wp_post_id ) {
+		$user_post_id = (int) $user_post_id;
+		$wp_post_id   = (int) $wp_post_id;
+
+		if ( ! $user_post_id || ! $wp_post_id || get_transient( 'sq_fp_signals_' . $user_post_id ) ) {
+			return;
+		}
+
+		if ( ( $signals = $this->getSiteSignals( $wp_post_id ) ) <> '' ) {
+			set_transient( 'sq_fp_signals_' . $user_post_id, 1, HOUR_IN_SECONDS );
+			//loaded here: a block editor save is a REST request, where this class is not preloaded
+			SQ_Classes_ObjController::getClass( 'SQ_Classes_RemoteController' )::sendFocusSignals( array( 'post_id' => $user_post_id, 'site_signals' => $signals ) );
+		}
+	}
+
+	/**
+	 * When a post that is a Focus Page is saved, send its new signals (the map is kept by the Focus Pages screen)
+	 *
+	 * @param int $post_id
+	 *
+	 * @return void
+	 */
+	public function sendSignalsOnSave( $post_id ) {
+		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+			return;
+		}
+
+		$map = get_option( 'sq_focuspages_map', array() );
+		if ( is_array( $map ) && isset( $map[ (int) $post_id ] ) ) {
+			$this->sendSignals( $map[ (int) $post_id ], $post_id );
+		}
+	}
+
+	/**
 	 * The WordPress-side data the Focus Pages sections read (Snippet, Platform SEO, Indexability, Inner Links, Nofollow,
 	 * Image, Content), sent with set-focus / update-focus so Squirrly Cloud can compute Focus Pages too. The plugin keeps
 	 * computing them locally. Field names agreed with Squirrly API (2026-11-05).

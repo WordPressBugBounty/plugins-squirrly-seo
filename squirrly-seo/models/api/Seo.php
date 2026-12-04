@@ -439,7 +439,7 @@ class SQ_Models_Api_Seo {
 			case 'link':
 				//not esc_url_raw(): it turns a malformed value into "http://value",
 				//slipping past the "//" check that clears bad canonical/redirect URLs
-				return is_string( $value ) ? sanitize_text_field( trim( $value ) ) : '';
+				return is_string( $value ) ? SQ_Classes_Helpers_Sanitize::sanitizeUrlField( $value ) : '';
 
 			case 'list':
 				return is_array( $value ) ? array_filter( array_map( 'sanitize_text_field', $value ) ) : array();

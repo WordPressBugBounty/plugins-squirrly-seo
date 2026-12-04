@@ -211,7 +211,7 @@ class SQ_Controllers_Menu extends SQ_Classes_FrontController {
 									'href'   => ( isset( $item['href'] ) && $item['href'] ) ? $item['href'] : SQ_Classes_Helpers_Tools::getAdminUrl( $menuid ),
 									'parent' => 'sq_toolbar'
 								) );
-							$tabs = $this->model->getTabs( $menuid );
+							$tabs = $this->model->getTabs( $menuid, true );
 							if ( ! empty( $tabs ) ) {
 								foreach ( $tabs as $id => $tab ) {
 									if ( isset( $tab['show'] ) && ! $tab['show'] ) {

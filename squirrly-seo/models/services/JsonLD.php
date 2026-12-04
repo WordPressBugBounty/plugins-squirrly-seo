@@ -308,12 +308,19 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 			$this->_markups[] = $this->getArticleMarkup( 'Article' );
 		}
 
+		//FAQ and Q&A are printed only with real questions (from the Advanced Pack or a filter), never built from the title and description.
+		//When one of them was the page's only type and has no questions, the page gets its usual type, so it keeps its schema.
+		$faq = array();
 		if ( in_array( 'QA Page', $this->_post->sq->jsonld_types ) ) {
-			$this->_markups[] = $this->getQAMarkup();
+			$faq[] = $this->_markups[] = $this->getQAMarkup();
 		}
 
 		if ( in_array( 'question', $this->_post->sq->jsonld_types ) || in_array( 'FAQ page', $this->_post->sq->jsonld_types ) ) {
-			$this->_markups[] = $this->getQuestionMarkup();
+			$faq[] = $this->_markups[] = $this->getQuestionMarkup();
+		}
+
+		if ( ! empty( $faq ) && ! array_filter( $faq ) && ! array_diff( $this->_post->sq->jsonld_types, array( 'QA Page', 'question', 'FAQ page' ) ) ) {
+			$this->_markups[] = ( $this->_post->post_type == 'post' ) ? $this->getArticleMarkup( 'Article' ) : $this->getWebsiteMarkup();
 		}
 
 		if ( in_array( 'movie', $this->_post->sq->jsonld_types ) ) {
@@ -551,27 +558,10 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 		$markup['@id']   = $this->_post->url . '#' . strtolower( $type );
 		$markup['url']   = $this->_post->url;
 
-		if ( isset( $this->_post->sq->title ) && isset( $this->_post->sq->description ) ) {
-			$markup['mainEntity'][] = array(
-				"@type"          => "Question",
-				"name"           => $this->cleanText( $this->_post->sq->title ),
-				"text"           => $this->cleanText( $this->_post->sq->title ),
-				"answerCount"    => 1,
-				"upvoteCount"    => 0,
-				"dateCreated"    => SQ_Classes_Helpers_Tools::localDate( 'c', $this->_post->post_date ),
-				"author"         => $this->getAuthorMarkup(),
-				"acceptedAnswer" => array(
-					"@type"       => "Answer",
-					"text"        => $this->cleanText( $this->_post->sq->description ),
-					"upvoteCount" => 0,
-					"url"         => $this->_post->url,
-					"author"      => $this->getAuthorMarkup(),
-					"dateCreated" => SQ_Classes_Helpers_Tools::localDate( 'c', $this->_post->post_date ),
-				)
-			);
-		}
+		//Only real questions: Google asks for marked-up Q&A that is visible on the page
+		$markup = apply_filters( 'sq_jsonld_' . strtolower( $type ) . '_markup', $markup, $this->_post, $type );
 
-		return apply_filters( 'sq_jsonld_' . strtolower( $type ) . '_markup', $markup, $this->_post, $type );
+		return ( is_array( $markup ) && ! empty( $markup['mainEntity'] ) ) ? $markup : array();
 	}
 
 	/**
@@ -587,18 +577,10 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 		$markup['@id']   = $this->_post->url . '#' . strtolower( $type );
 		$markup['url']   = $this->_post->url;
 
-		if ( isset( $this->_post->sq->title ) && isset( $this->_post->sq->description ) ) {
-			$markup['mainEntity'][] = array(
-				"@type"          => "Question",
-				"name"           => $this->cleanText( $this->truncate( $this->_post->sq->title, 0, $this->_post->sq->jsonld_title_maxlength ) ),
-				"acceptedAnswer" => array(
-					"@type" => "Answer",
-					"text"  => $this->cleanText( $this->truncate( $this->_post->sq->description, 0, $this->_post->sq->jsonld_description_maxlength ) ),
-				)
-			);
-		}
+		//Only real questions: Google asks for marked-up Q&A that is visible on the page
+		$markup = apply_filters( 'sq_jsonld_' . strtolower( $type ) . '_markup', $markup, $this->_post, $type );
 
-		return apply_filters( 'sq_jsonld_' . strtolower( $type ) . '_markup', $markup, $this->_post, $type );
+		return ( is_array( $markup ) && ! empty( $markup['mainEntity'] ) ) ? $markup : array();
 	}
 
 	/**
@@ -1798,7 +1780,8 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 				'priceValidUntil' => $price_valid_until,
 				'url'             => get_permalink( $product->get_id() ),
 				'priceCurrency'   => $currency,
-				'availability'    => 'https://schema.org/' . $stock = ( $product->is_in_stock() ? 'InStock' : 'OutOfStock' ),
+				//the same value WooCommerce shows: on backorder is BackOrder, not InStock
+				'availability'    => 'https://schema.org/' . $stock = ( ( method_exists( $product, 'get_stock_status' ) && $product->get_stock_status() === 'onbackorder' ) ? 'BackOrder' : ( $product->is_in_stock() ? 'InStock' : 'OutOfStock' ) ),
 				'sku'             => ( method_exists( $product, 'get_sku' ) ) ? ( $product->get_sku() <> '' ? $product->get_sku() : '' ) : '',
 				'image'           => ( method_exists( $product, 'get_image_id' ) ) ? wp_get_attachment_url( $product->get_image_id() ) : '-',
 				'description'     => ( method_exists( $product, 'get_description' ) ? $this->cleanText( $product->get_description() ) : $this->cleanText( $product->get_title() ) ),
@@ -2007,7 +1990,7 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 
 			if ( ! empty( $reviews ) ) {
 				foreach ( $reviews as $review ) {
-					if ( method_exists( $review, 'comment_ID' ) ) {
+					if ( isset( $review->comment_ID ) ) { //a property of WP_Comment, not a method: real reviews were never printed
 						$markup[] = array(
 							'@type'         => 'Review',
 							'reviewRating'  => array(

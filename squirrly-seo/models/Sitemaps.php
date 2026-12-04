@@ -165,7 +165,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 			}
 		} else {
 			if ( $post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->setHomePage() ) {
-				if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
+				if ( $this->excludeFromSitemap( $post ) ) {
 					return $homes;
 				}
 
@@ -216,7 +216,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 							foreach ( $translates as $post_id ) {
 								if ( ! in_array( $post_id, $post_ids ) ) { //prevent from showing duplicates
 									if ( $post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->setPostByID( $post_id ) ) {
-										if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
+										if ( $this->excludeFromSitemap( $post ) ) {
 											continue;
 										}
 										$posts[]    = $this->_getXml( $post );
@@ -231,7 +231,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 						if ( $post_id = pll_get_post( $currentpost->ID ) ) {
 							if ( ! in_array( $post_id, $post_ids ) ) { //prevent from showing duplicates
 								if ( $post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->setPostByID( $post_id ) ) {
-									if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
+									if ( $this->excludeFromSitemap( $post ) ) {
 										continue;
 									}
 									$posts[] = $this->_getXml( $post );
@@ -257,10 +257,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 							if ( ! in_array( $currentpost->ID, $post_ids ) ) { //prevent from showing duplicates
 
 								if ( $post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->setPostByID( $currentpost->ID ) ) {
-									if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
-										continue;
-									}
-									if ( SQ_Classes_Helpers_Tools::getOption( 'sq_sitemap_exclude_noindex' ) && $post->sq->noindex ) {
+									if ( $this->excludeFromSitemap( $post ) ) {
 										continue;
 									}
 
@@ -278,10 +275,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 				if ( ! in_array( $currentpost->ID, $post_ids ) ) { //prevent from showing duplicates
 					if ( $post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->setPostByID( $currentpost ) ) {
 
-						if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
-							continue;
-						}
-						if ( SQ_Classes_Helpers_Tools::getOption( 'sq_sitemap_exclude_noindex' ) && $post->sq->noindex ) {
+						if ( $this->excludeFromSitemap( $post ) ) {
 							continue;
 						}
 
@@ -331,10 +325,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 					if ( in_array( $post->ID, $post_ids ) ) { //prevent from showing duplicates
 						continue;
 					}
-					if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
-						continue;
-					}
-					if ( SQ_Classes_Helpers_Tools::getOption( 'sq_sitemap_exclude_noindex' ) && $post->sq->noindex ) {
+					if ( $this->excludeFromSitemap( $post ) ) {
 						continue;
 					}
 
@@ -390,10 +381,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 						continue;
 					}
 
-					if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
-						continue;
-					}
-					if ( SQ_Classes_Helpers_Tools::getOption( 'sq_sitemap_exclude_noindex' ) && $post->sq->noindex ) {
+					if ( $this->excludeFromSitemap( $post ) ) {
 						continue;
 					}
 
@@ -404,7 +392,12 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 					$xml['loc'] = esc_url( $post->url );
 
 					$language = convert_chars( strip_tags( get_bloginfo( 'language' ) ) );
-					if ( strpos( $language, '-' ) ) {
+					//Google News: the two-letter code, except zh-cn (Simplified) and zh-tw (Traditional) for Chinese
+					if ( in_array( strtolower( $language ), array( 'zh-cn', 'zh-sg' ), true ) ) {
+						$language = 'zh-cn';
+					} elseif ( in_array( strtolower( $language ), array( 'zh-tw', 'zh-hk', 'zh-mo' ), true ) ) {
+						$language = 'zh-tw';
+					} elseif ( strpos( $language, '-' ) ) {
 						$language = substr( $language, 0, strpos( $language, '-' ) );
 					}
 					if ( $language == '' ) {
@@ -418,7 +411,8 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 						)
 					);
 
-					$xml['news:news'][ $post->ID ]['news:publication_date'] = $this->lastModified( $post );
+					//Google News wants the first publication time, not the last modified one
+					$xml['news:news'][ $post->ID ]['news:publication_date'] = get_post_time( 'Y-m-d\TH:i:s+00:00', true, $post->ID );
 					$xml['news:news'][ $post->ID ]['news:title']            = SQ_Classes_Helpers_Sanitize::clearTitle( $post->sq->title );
 					$xml['news:news'][ $post->ID ]['news:keywords']         = SQ_Classes_Helpers_Sanitize::clearKeywords( $post->sq->keywords );
 
@@ -505,11 +499,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 						$post->url = get_term_link( $term->term_id, $term->taxonomy );
 					}
 
-					if ( $post->sq->nositemap || ! $post->sq->do_sitemap || ! $post->url ) {
-						continue;
-					}
-
-					if ( SQ_Classes_Helpers_Tools::getOption( 'sq_sitemap_exclude_noindex' ) && $post->sq->noindex ) {
+					if ( ! $post->url || $this->excludeFromSitemap( $post ) ) {
 						continue;
 					}
 
@@ -838,6 +828,47 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 		}
 
 		return $url_converter->get_url_for_language( $lang_code, $url, '' );
+	}
+
+	/**
+	 * Pages that don't belong in a sitemap: switched off, noindex, permanently redirected, or canonical to another URL.
+	 * Google: list only the URLs you want in its results; every listed URL is suggested as a canonical.
+	 *
+	 * @param SQ_Models_Domain_Post $post
+	 *
+	 * @return bool
+	 */
+	public function excludeFromSitemap( $post ) {
+		if ( $post->sq->nositemap || ! $post->sq->do_sitemap ) {
+			return true;
+		}
+
+		if ( SQ_Classes_Helpers_Tools::getOption( 'sq_sitemap_exclude_noindex' ) && $post->sq->noindex ) {
+			return true;
+		}
+
+		//WooCommerce's Cart, Checkout and My Account are noindex pages
+		if ( isset( $post->ID ) && SQ_Classes_Helpers_Tools::isWooPrivatePage( $post->ID ) ) {
+			return true;
+		}
+
+		//a permanent Squirrly redirect: the target is listed instead (temporary ones keep the original URL in Google)
+		if ( $post->sq->doseo && isset( $post->sq->redirect, $post->sq->redirect_type ) && $post->sq->redirect <> '' && (int) $post->sq->redirect_type == 301 ) {
+			return true;
+		}
+
+		//a custom canonical that points to a different address
+		if ( isset( $post->sq->canonical ) && $post->sq->canonical <> '' && isset( $post->url ) && $post->url <> '' ) {
+			$norm = function ( $u ) {
+				//decoded, so the same address written encoded (%D0%BF...) or in plain letters compares equal
+				return preg_replace( '/^www\./i', '', strtolower( (string) parse_url( $u, PHP_URL_HOST ) ) ) . '/' . trim( rawurldecode( (string) parse_url( $u, PHP_URL_PATH ) ), '/' ) . ( parse_url( $u, PHP_URL_QUERY ) ? '?' . rawurldecode( parse_url( $u, PHP_URL_QUERY ) ) : '' );
+			};
+			if ( $norm( $post->sq->canonical ) !== $norm( $post->url ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 }

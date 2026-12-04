@@ -52,7 +52,13 @@ class SQ_Models_Services_Analytics extends SQ_Models_Abstract_Seo {
 
 	public function packGoogleAnalytics( $track = '' ) {
 		if ( $track <> '' ) {
-			switch ( SQ_Classes_Helpers_Tools::getOption( 'sq_analytics_google_js' ) ) {
+			$mode = SQ_Classes_Helpers_Tools::getOption( 'sq_analytics_google_js' );
+			//A GA4 ID (G-...) works only with gtag.js: analytics.js (Universal Analytics, stopped in 2023) sent nothing for it
+			if ( stripos( trim( $track ), 'G-' ) === 0 ) {
+				$mode = 'gtag';
+			}
+
+			switch ( $mode ) {
 				case 'analytics':
 					if ( SQ_Classes_Helpers_Tools::getOption( 'sq_tracking_ip_users' ) ) {
 						return sprintf( "<script async src='https://www.google-analytics.com/analytics.js'></script><script>(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o), m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m) })(window,document,'script','//www.google-analytics.com/analytics.js','ga'); ga('create', '%s', 'auto');ga('send', 'pageview');</script>", $track );

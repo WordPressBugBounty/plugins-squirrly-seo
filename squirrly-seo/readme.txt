@@ -4,7 +4,7 @@ Donate link: https://plugin.squirrly.co/squirrly-seo-pricing/
 Tags: SEO, AEO, GEO, schema, sitemap
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 14.2.13
+Stable tag: 14.2.14
 Requires PHP: 7.0
 License: GPLv2 or later
 
@@ -24,11 +24,11 @@ Search is splitting in two. People still type into Google, but more and more the
 
 = AEO and GEO features =
 
-* GEO/AEO Audit - scores how ready each page is to be cited by AI: a direct-answer block near the top, question-style headings, lists and tables, content depth, freshness, and FAQ / HowTo / Article schema.
-* AI crawler control - decide how GPTBot, ClaudeBot, PerplexityBot, Google-Extended and other AI bots can access your content, straight from your robots rules.
+* GEO/AEO Audit - scores how ready each page is to be cited by AI: a direct-answer block near the top, question-style headings, lists and tables, content depth, freshness, and structured data that matches the page.
+* AI crawler rules - add rules for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended and other AI bots in your robots.txt settings.
 * llms.txt and llms-full.txt - generate, upload and serve the emerging llms.txt standard so generative engines understand your best content.
-* LLM Indexing - push new and updated URLs to the IndexNow API and the Google Indexing API so search and AI engines discover them fast.
-* Answer-ready Schema / structured data - FAQ, HowTo, Article, Q&A, Organization and more: the machine-readable formats AI engines lift word for word.
+* LLM Indexing - push new and updated URLs through IndexNow to Bing, Yandex, Seznam, Naver, Yep and other engines right away. Google finds them through your sitemap.
+* Schema / structured data - Article, Product, Recipe, Organization, breadcrumbs and more, in the JSON-LD format search engines read.
 * Inner Links and Link Opportunities - build topical authority by linking the right pages for the right keywords.
 
 = SEO features =
@@ -48,7 +48,7 @@ AEO and GEO reward content that is easy for a machine to extract: a clear answer
 
 1. Install and activate the plugin, then connect your free Squirrly account to unlock the cloud tools (audits, keyword research, rank tracking).
 2. Add your important pages to the GEO/AEO Audit. Squirrly scores each page for SEO and answer-readiness and gives you a prioritized "fix these first" list.
-3. Turn on the AEO/GEO essentials: generate your llms.txt, allow the AI crawlers you want, and switch on LLM Indexing so new and updated URLs are pushed to search and AI engines automatically.
+3. Turn on the AEO/GEO essentials: set up your llms.txt and your robots rules for AI crawlers, and switch on LLM Indexing so new and updated URLs go to IndexNow automatically.
 
 = Connect Claude, ChatGPT and other AI assistants (MCP) =
 
@@ -135,6 +135,33 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 7. Squirrly SEO - SEO Briefcase
 
 == Changelog ==
+= 14.2.14 =
+* Fix: Security: password-protected posts keep their text out of the page descriptions.
+* Fix: Posts published in the block editor or on a schedule are sent to IndexNow automatically.
+* Fix: Canonical and redirect addresses with encoded characters, like Cyrillic, Chinese or Arabic paths, are saved as typed.
+* Fix: WooCommerce Cart, Checkout and My Account stay noindex and out of the sitemap.
+* Fix: Back-ordered products show BackOrder in the product schema.
+* Fix: The Google News sitemap uses zh-cn and zh-tw for Chinese.
+* Fix: Pages moved to the trash show your 404 page instead of redirecting to the home page, as Google asks. A custom Default Redirect URL still redirects.
+* Fix: Automatic descriptions keep the spaces between paragraphs, headings and list items.
+* Fix: Titles and descriptions in Chinese, Japanese, Thai, Russian and other non-Latin languages are shortened by characters, at a word end where there is one.
+* Fix: Date archives show a readable date in the title, like "March 2026".
+* Fix: Page 2 and later of a split post or front page get their own canonical and the right page number in the title.
+* Fix: The sitemap leaves out noindex pages, pages with a permanent redirect and pages whose canonical points to another address.
+* Fix: robots.txt keeps admin-ajax.php open and includes the rules other plugins add.
+* Fix: The product schema shows your real WooCommerce reviews.
+* Fix: The Google News sitemap uses the first publication date.
+* Fix: Google Analytics 4 IDs load with gtag.js.
+* Fix: FAQ and Q&A schema are printed only with real questions, never built from the title and description.
+* Update: Faster saves: the editor no longer waits for IndexNow on Apache and LiteSpeed servers.
+* Update: Faster admin pages: the Squirrly admin bar menu is built once per page.
+* Update: Sitemaps stay cached while you write: autosaves and draft saves no longer rebuild them.
+* Update: Keyword Research opens faster: the country and language lists are kept for a day.
+* Update: LLM Indexing sends your pages through IndexNow; Google finds them through your sitemap.
+* Update: Clearer GEO Audit advice on AI crawlers, llms.txt, schema and page freshness.
+* Update: The default llms.txt follows the llms.txt format.
+* Update: Focus Pages keep their data up to date on Squirrly Cloud.
+
 = 14.2.13 =
 * Fix: Security: SEO Links now changes only the real rel and target attributes of external links, so a crafted comment can't add code to the page. Thanks to Wordfence for the report.
 
@@ -544,7 +571,7 @@ No. It cannot delete data, and API keys and tokens are removed from every respon
 GEO (Generative Engine Optimization) is about getting your content cited by AI engines like ChatGPT, Perplexity, Gemini, Claude and Google AI Overviews. AEO (Answer Engine Optimization) is about structuring your content so those engines can lift it as the direct answer. The GEO Plugin by Squirrly SEO audits every page for the signals AI engines rely on - a direct answer near the top, question-style headings, lists and tables, content depth, freshness and the right schema - and tells you exactly what to fix.
 
 = Will this get my site cited by ChatGPT, Perplexity and Google AI Overviews? =
-No tool can guarantee a citation, but the plugin sets up everything that makes a citation possible: answer-ready content structure, FAQ / HowTo / Article schema, control over AI crawlers (GPTBot, ClaudeBot, PerplexityBot, Google-Extended), an llms.txt file, and fast indexing through the IndexNow and Google Indexing APIs. These are the same signals AI engines use to decide what to quote.
+No tool can guarantee a citation. The plugin covers what search and AI engines document: clear, crawlable pages with a direct answer near the top, structured data that matches the page, robots rules for AI crawlers, an llms.txt file, and IndexNow for fast discovery in Bing and other engines.
 
 = What is llms.txt and does this plugin create it? =
 llms.txt is an emerging standard, similar to robots.txt or a sitemap, that tells AI and language models which content on your site matters and how to use it. The GEO Plugin by Squirrly SEO lets you generate, edit or upload both llms.txt and llms-full.txt through the WordPress media library and serves them at your site root.
@@ -717,3 +744,6 @@ Please tell your webmaster to add the IPs 176.9.121.162 and 176.9.112.210 in the
 = 100% green in Squirrly Live Assistant but I'm not getting traffic yet =
 Sometimes we receive emails with this question and I want to help everybody have the correct image of Squirrly Live Assistance. The article bellow answers in detail this question.
 <a href="https://howto.squirrly.co/ht_kb/100-green-in-squirrly-live-assistant-but-im-not-getting-traffic/">https://howto.squirrly.co/ht_kb/100-green-in-squirrly-live-assistant-but-im-not-getting-traffic/</a>
+
+= How do I report a security issue? =
+Please report it privately through the Wordfence vulnerability program (https://www.wordfence.com/threat-intel/vulnerabilities/submit/) or by email to support@squirrly.co. Please don't post it in the support forum.

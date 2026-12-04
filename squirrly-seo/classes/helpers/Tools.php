@@ -318,7 +318,7 @@ class SQ_Classes_Helpers_Tools
             //Sitemap
             'sq_auto_sitemap' => 0,
             'sq_sitemap_ping' => 0,
-            'sq_sitemap_exclude_noindex' => 0,
+            'sq_sitemap_exclude_noindex' => 1, //noindex pages don't belong in the sitemap (Google lists only URLs to index)
             'sq_sitemap_show' => array(
                 'images' => 1,
                 'videos' => 1,
@@ -465,7 +465,7 @@ class SQ_Classes_Helpers_Tools
             'sq_tracking_ip_users' => 1,
             'sq_auto_webmasters' => 0,
             'sq_mcp_oauth' => 0,
-            'sq_analytics_google_js' => 'analytics',
+            'sq_analytics_google_js' => 'gtag',
             'codes' => array(
                 'google_wt' => "",
                 'google_analytics' => "",
@@ -925,6 +925,44 @@ class SQ_Classes_Helpers_Tools
     }
 
     /**
+     * The page number of a post split with <!--nextpage--> (2 and up), or 0
+     *
+     * @return int
+     */
+    public static function getSplitPage() {
+        //a static front page keeps its page number in 'paged', other posts in 'page'
+        if ( function_exists( 'is_singular' ) && is_singular() && ( $page = max( (int) get_query_var( 'page' ), (int) get_query_var( 'paged' ) ) ) > 1 ) {
+            $post = get_queried_object();
+            if ( isset( $post->post_content ) && strpos( $post->post_content, '<!--nextpage-->' ) !== false ) {
+                return $page;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * WooCommerce's Cart, Checkout and My Account pages: WooCommerce marks them noindex and keeps them out of sitemaps
+     *
+     * @param int $post_id
+     *
+     * @return bool
+     */
+    public static function isWooPrivatePage( $post_id ) {
+        if ( ! $post_id || ! function_exists( 'wc_get_page_id' ) ) {
+            return false;
+        }
+
+        foreach ( array( 'cart', 'checkout', 'myaccount' ) as $page ) {
+            if ( (int) wc_get_page_id( $page ) === (int) $post_id ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Check the updates
      * @return void
      */
@@ -1001,6 +1039,14 @@ class SQ_Classes_Helpers_Tools
 			    self::$options['socials']['twitter_site'] = '';
 		    }
 
+		    //14.2.14: noindex pages leave the sitemap on existing sites too, once (Google: list only the URLs you want indexed).
+		    //The switch stays in Automation and can be turned off again; the sitemap cache is rebuilt below.
+		    $sitemap_refresh = false;
+		    if ( $current_version <> '' && version_compare( $current_version, '14.2.14', '<' ) ) {
+			    self::$options['sq_sitemap_exclude_noindex'] = 1;
+			    $sitemap_refresh = true;
+		    }
+
 		    //update the version
 		    self::$options['sq_version'] = SQ_VERSION;
 
@@ -1009,6 +1055,10 @@ class SQ_Classes_Helpers_Tools
 
 		    //update the version
 		    SQ_Classes_Helpers_Tools::saveOptions();
+
+		    if ( $sitemap_refresh ) {
+			    SQ_Classes_ObjController::getClass( 'SQ_Classes_Helpers_Cache' )->invalidateCache();
+		    }
 	    }
 
 
@@ -1257,7 +1307,12 @@ class SQ_Classes_Helpers_Tools
 			if(in_array($key, array('stype', 'sstatus', 'squery', 'skeyword'))){
 				$ret = SQ_Classes_Helpers_Sanitize::sanitizeSearch( $ret );
 			}
-			$ret = sanitize_text_field( $ret );
+			//URL fields keep their %XX octets (a Cyrillic or Chinese address pasted from the browser)
+			if ( in_array( $key, array( 'sq_canonical', 'sq_redirect', '404_url_redirect' ), true ) ) {
+				$ret = SQ_Classes_Helpers_Sanitize::sanitizeUrlField( (string) $ret );
+			} else {
+				$ret = sanitize_text_field( $ret );
+			}
 		}
 
 		if ( ! $ret ) {

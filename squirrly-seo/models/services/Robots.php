@@ -47,7 +47,26 @@ class SQ_Models_Services_Robots extends SQ_Models_Abstract_Seo {
 				'Disallow: /wp-*.php',
 				'Disallow: /cgi-bin/',
 				'Disallow: /wp-admin/',
+				'Allow: /wp-admin/admin-ajax.php',
 				'Allow: */wp-content/uploads/',);
+		} else {
+			//WordPress keeps admin-ajax.php open (themes load content through it): add it after a saved /wp-admin/ block
+			$ajax = false;
+			foreach ( $robots_permission as $row ) {
+				if ( is_string( $row ) && stripos( $row, 'admin-ajax.php' ) !== false ) {
+					$ajax = true;
+				}
+			}
+			if ( ! $ajax ) {
+				$rows = array();
+				foreach ( $robots_permission as $row ) {
+					$rows[] = $row;
+					if ( is_string( $row ) && preg_match( '#^\s*Disallow:\s*/wp-admin/?\s*$#i', $row ) ) {
+						$rows[] = 'Allow: /wp-admin/admin-ajax.php';
+					}
+				}
+				$robots_permission = $rows;
+			}
 		}
 
 
@@ -62,6 +81,9 @@ class SQ_Models_Services_Robots extends SQ_Models_Abstract_Seo {
 		}
 
 		$robots .= PHP_EOL . PHP_EOL;
+
+		//WordPress's own filter, so rules other plugins add to robots.txt (WooCommerce, AI crawler blockers) are kept
+		$robots = apply_filters( 'robots_txt', $robots, get_option( 'blog_public' ) );
 
 		return apply_filters( 'sq_custom_robots', $robots );
 	}

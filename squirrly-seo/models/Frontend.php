@@ -663,6 +663,16 @@ class SQ_Models_Frontend {
 			if ( $page && $page > 1 ) {
 				$post->url = trailingslashit( $post->url ) . "page/" . "$page/";
 			}
+		} elseif ( ! is_admin() && isset( $post->url ) && $post->url <> '' && ( $page = SQ_Classes_Helpers_Tools::getSplitPage() ) ) {
+			//Page 2+ of a post split with <!--nextpage-->: its own canonical, the same URL WordPress links to (Google: don't canonicalize to page 1)
+			global $wp_rewrite;
+			if ( ! get_option( 'permalink_structure' ) || strpos( $post->url, '?' ) !== false ) {
+				$post->url = add_query_arg( 'page', $page, $post->url );
+			} elseif ( is_front_page() && isset( $wp_rewrite->pagination_base ) ) {
+				$post->url = trailingslashit( $post->url ) . user_trailingslashit( $wp_rewrite->pagination_base . '/' . $page, 'single_paged' );
+			} else {
+				$post->url = trailingslashit( $post->url ) . user_trailingslashit( $page, 'single_paged' );
+			}
 		}
 
 		return $post;

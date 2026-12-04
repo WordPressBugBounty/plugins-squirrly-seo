@@ -23,6 +23,21 @@ class SQ_Models_Domain_Patterns extends SQ_Models_Abstract_Domain {
 	public function getDate() {
 		$post = $this->currentpost;
 
+		//Date archives: a readable date ("2026", "March 2026"), not a timestamp built from the archive path
+		if ( function_exists( 'is_date' ) && is_date() && ( $year = (int) get_query_var( 'year' ) ) ) {
+			$month = (int) get_query_var( 'monthnum' );
+			$day   = (int) get_query_var( 'day' );
+			$utc   = new DateTimeZone( 'UTC' );
+
+			if ( $month && $day ) {
+				return wp_date( get_option( 'date_format' ), gmmktime( 12, 0, 0, $month, $day, $year ), $utc );
+			} elseif ( $month ) {
+				return wp_date( 'F Y', gmmktime( 12, 0, 0, $month, 1, $year ), $utc );
+			}
+
+			return (string) $year;
+		}
+
 		if ( isset($post->post_date) && $post->post_date ) {
 			return SQ_Classes_Helpers_Tools::localDate( 'c', $post->post_date );
 		} elseif ( $this->_date ) {
@@ -143,7 +158,8 @@ class SQ_Models_Domain_Patterns extends SQ_Models_Abstract_Domain {
 				if ( ! is_wp_error( $tag ) ) {
 					$this->_excerpt = $tag->description;
 				}
-			} elseif ( $post = $this->currentpost ) {
+			} elseif ( ( $post = $this->currentpost ) && ( ! isset( $post->post_password ) || (string) $post->post_password === '' ) ) {
+				//a password-protected post keeps its text out of the descriptions, as WordPress does with its excerpt
 				if ( isset( $post->post_excerpt ) && $post->post_excerpt <> '' && ! in_array( $post->post_excerpt, $this->_excludedText ) ) {
 					$this->_excerpt = $post->post_excerpt;
 				} elseif ( $post->post_content <> '' ) {
@@ -168,7 +184,7 @@ class SQ_Models_Domain_Patterns extends SQ_Models_Abstract_Domain {
 	public function getPost_description() {
 		if ( $post = $this->currentpost ) {
 
-			if ( $post->post_content <> '' ) {
+			if ( $post->post_content <> '' && ( ! isset( $post->post_password ) || (string) $post->post_password === '' ) ) {
 				$this->_excerpt = $post->post_content;
 			}
 		}
@@ -414,6 +430,13 @@ class SQ_Models_Domain_Patterns extends SQ_Models_Abstract_Domain {
 	protected $_page; //Replaced with the current page number with context (i.e. page 2 of 4)
 
 	public function getPage() {
+		//Page 2+ of a post split with <!--nextpage-->, so it doesn't repeat page 1's title
+		if ( $page = SQ_Classes_Helpers_Tools::getSplitPage() ) {
+			$post = get_queried_object();
+
+			return $this->sep . ' ' . esc_html__( "Page", 'squirrly-seo' ) . ' ' . $page . ' ' . esc_html__( "of", 'squirrly-seo' ) . ' ' . ( substr_count( $post->post_content, '<!--nextpage-->' ) + 1 );
+		}
+
 		if ( is_paged() ) {
 			global $wp_query, $wp;
 
@@ -1002,15 +1025,9 @@ class SQ_Models_Domain_Patterns extends SQ_Models_Abstract_Domain {
 
 	public function truncate( $text, $min = 100, $max = 110 ) {
 
-		if ( $text <> '' && strlen( $text ) > $max ) {
-			if ( $max < strlen( $text ) ) {
-				while ( $text[ $max ] != ' ' && $max > $min ) {
-					$max --;
-				}
-			}
-			$text = substr( $text, 0, $max );
-
-			return trim( stripcslashes( $text ) );
+		if ( is_string( $text ) && $text <> '' && strlen( $text ) > $max ) {
+			//characters, not bytes: a byte cut could also split a multibyte character
+			return trim( stripcslashes( SQ_Classes_Helpers_Sanitize::truncateChars( $text, (int) $min, (int) $max ) ) );
 		}
 
 		return $text;

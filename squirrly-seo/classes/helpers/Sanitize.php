@@ -80,6 +80,8 @@ class SQ_Classes_Helpers_Sanitize {
 				"'&lt;style&gt;.*?&lt;\/style&gt;'si", // strip out styles
 			);
 			$description = preg_replace( $search, "", $description );
+			//A space before each block tag, so "<p>One.</p><h2>Two</h2>" reads "One. Two" and not "One.Two" once the tags are stripped
+			$description = preg_replace( '/<(\/?)(p|div|h[1-6]|li|ul|ol|br|hr|tr|td|th|table|blockquote|section|article|figure|figcaption|header|footer|dt|dd|pre)\b/i', ' <$1$2', $description );
 			$search      = array(
 				"/[\n\r]/i",
 				"/\n/",
@@ -88,10 +90,28 @@ class SQ_Classes_Helpers_Sanitize {
 			);
 			$description = preg_replace( $search, " ", $description );
 
-			$description = SQ_Classes_Helpers_Sanitize::i18n( trim( esc_html( ent2ncr( wp_strip_all_tags( $description ) ) ) ) );
+			$description = SQ_Classes_Helpers_Sanitize::i18n( trim( esc_html( ent2ncr( preg_replace( '/\s{2,}/', ' ', wp_strip_all_tags( $description ) ) ) ) ) );
 		}
 
 		return $description;
+	}
+
+	/**
+	 * Clean a URL typed in a field (canonical, redirect) like sanitize_text_field(), but keep its %XX octets:
+	 * sanitize_text_field() strips them, so a non-ASCII address pasted from the browser became "http://host//"
+	 *
+	 * @param string $url
+	 *
+	 * @return string
+	 */
+	public static function sanitizeUrlField( $url ) {
+		if ( ! is_string( $url ) || $url === '' ) {
+			return '';
+		}
+
+		$url = preg_replace( '/%([0-9A-Fa-f]{2})/', 'sqpct7c3e$1', trim( $url ) );
+
+		return str_replace( 'sqpct7c3e', '%', sanitize_text_field( $url ) );
 	}
 
 	/**
@@ -263,23 +283,38 @@ class SQ_Classes_Helpers_Sanitize {
 			$text = str_replace( ']]>', ']]&gt;', $text );
 			$text = preg_replace( '/\[(.+?)\]/is', '', $text );
 
-			if ( $max < strlen( $text ) ) {
-				while ( $text[ $max ] != ' ' && $max > $min ) {
-					$max --;
-				}
-			}
-
-			//Use internation truncate
-			if ( function_exists( 'mb_substr' ) ) {
-				$text = mb_substr( $text, 0, $max );
-			} else {
-				$text = substr( $text, 0, $max );
-			}
-
-			return trim( stripcslashes( $text ) );
+			return trim( stripcslashes( self::truncateChars( $text, $min, $max ) ) );
 		}
 
 		return $text;
+	}
+
+	/**
+	 * Cut the text to $max characters (not bytes), at the last space after $min when there is one
+	 * Counting bytes cut Chinese/Japanese to $min characters and Cyrillic mid-word
+	 *
+	 * @param string $text
+	 * @param int $min
+	 * @param int $max
+	 *
+	 * @return string
+	 */
+	public static function truncateChars( $text, $min, $max ) {
+		$mb = function_exists( 'mb_strlen' ) && function_exists( 'mb_substr' ) && function_exists( 'mb_strrpos' );
+
+		if ( ( $mb ? mb_strlen( $text, 'UTF-8' ) : strlen( $text ) ) <= $max ) {
+			return $text;
+		}
+
+		//keep one more character, so a space right after the limit still counts as a word end
+		$cut   = $mb ? mb_substr( $text, 0, $max + 1, 'UTF-8' ) : substr( $text, 0, $max + 1 );
+		$space = $mb ? mb_strrpos( $cut, ' ', 0, 'UTF-8' ) : strrpos( $cut, ' ' );
+
+		if ( $space !== false && $space >= $min ) {
+			$max = $space;
+		}
+
+		return $mb ? mb_substr( $text, 0, $max, 'UTF-8' ) : substr( $text, 0, $max );
 	}
 
 	/**

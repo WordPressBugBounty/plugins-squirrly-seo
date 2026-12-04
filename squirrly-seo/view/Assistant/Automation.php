@@ -348,7 +348,7 @@ if ( ! isset( $view ) ) {
                                                                     <label for="404_url_redirect"><?php echo esc_html__( "Default Redirect URL", "squirrly-seo" ); ?>
                                                                         :</label>
                                                                     <a href="https://howto.squirrly.co/kb/seo-automation/#redirect_404_links" target="_blank"><i class="fa-solid fa-question-circle m-0 px-2" style="display: inline;"></i></a>
-                                                                    <div class="small text-black-50 my-1"><?php echo esc_html__( "Add the default URL for the Broken URLs when no permalink is found.", "squirrly-seo" ); ?></div>
+                                                                    <div class="small text-black-50 my-1"><?php echo esc_html__( "Add the default URL for the Broken URLs when no permalink is found. If it's your home page, visitors see your 404 page.", "squirrly-seo" ); ?></div>
                                                                 </div>
                                                                 <div class="col-8 p-0 m-0 my-3">
                                                                     <input id="404_url_redirect" type="text" class="form-control bg-input" name="404_url_redirect" value="<?php echo esc_attr( SQ_Classes_Helpers_Tools::getOption( '404_url_redirect' ) ) ?>"/>

@@ -398,7 +398,29 @@ class SQ_Models_Menu {
 	 *
 	 * @return array
 	 */
-	public function getTabs( $category ) {
+	public function getTabs( $category, $cached = false ) {
+		//The admin bar asks for the tabs of every menu in one loop: build them once there (about 25 ms per admin page)
+		if ( $cached && is_array( $this->_alltabs ) ) {
+			$tabs = $this->_alltabs;
+		} else {
+			$tabs = $this->buildTabs();
+			if ( $cached ) {
+				$this->_alltabs = $tabs;
+			}
+		}
+
+		return apply_filters( 'sq_menu_' . $category, ( isset( $tabs[ $category ] ) ? $tabs[ $category ] : array() ), $category );
+	}
+
+	/** @var array|null all tabs, kept only for the admin bar loop */
+	private $_alltabs = null;
+
+	/**
+	 * Build the tabs of every menu
+	 *
+	 * @return array
+	 */
+	private function buildTabs() {
 		$tabs = array();
 
 		$tabs['sq_dashboard']   = array(
@@ -943,7 +965,7 @@ class SQ_Models_Menu {
 		//for PHP 7.3.1 version
 		$tabs = array_filter( $tabs );
 
-		return apply_filters( 'sq_menu_' . $category, ( isset( $tabs[ $category ] ) ? $tabs[ $category ] : array() ), $category );
+		return $tabs;
 
 	}
 

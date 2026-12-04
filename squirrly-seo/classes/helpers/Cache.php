@@ -20,8 +20,12 @@ class SQ_Classes_Helpers_Cache {
 			//listen Squirrly
 			add_action( 'sq_save_settings_after', array( $this, 'listenSQHooks' ) );
 			//listen WP
-			add_action( 'save_post', array( $this, 'listenWPHooks' ), 10, 1 );
-			add_action( 'delete_post', array( $this, 'listenWPHooks' ), 10, 1 );
+			//only changes visitors can see: autosaves, revisions and draft saves no longer empty every sitemap
+			add_action( 'transition_post_status', array( $this, 'listenPostStatus' ), 10, 3 );
+			add_action( 'delete_post', array( $this, 'listenPostDelete' ), 10, 1 );
+			//attachments don't change status: WordPress fires these instead
+			add_action( 'add_attachment', array( $this, 'listenWPHooks' ), 10, 1 );
+			add_action( 'edit_attachment', array( $this, 'listenWPHooks' ), 10, 1 );
 			add_action( 'created_term', array( $this, 'listenWPHooks' ), 10, 1 );
 			add_action( 'edited_terms', array( $this, 'listenWPHooks' ), 10, 1 );
 			add_action( 'delete_term', array( $this, 'listenWPHooks' ), 10, 1 );
@@ -48,6 +52,43 @@ class SQ_Classes_Helpers_Cache {
 	 */
 	public function listenWPHooks( $param ) {
 		$this->invalidateCache();
+	}
+
+	/**
+	 * Empty the cache when a post is published, updated while published, or unpublished
+	 *
+	 * @param string $new_status
+	 * @param string $old_status
+	 * @param WP_Post $post
+	 */
+	public function listenPostStatus( $new_status, $old_status, $post ) {
+		if ( $new_status === 'publish' || $old_status === 'publish' || $this->isListedAttachment( $post ) ) {
+			$this->invalidateCache();
+		}
+	}
+
+	/**
+	 * Empty the cache when a published post or an attachment is deleted
+	 *
+	 * @param int $post_id
+	 */
+	public function listenPostDelete( $post_id ) {
+		$post = get_post( $post_id );
+
+		if ( $post && ( $post->post_status === 'publish' || $this->isListedAttachment( $post ) ) ) {
+			$this->invalidateCache();
+		}
+	}
+
+	/**
+	 * Attachments have the 'inherit' status: count them, but never revisions or autosaves
+	 *
+	 * @param WP_Post $post
+	 *
+	 * @return bool
+	 */
+	private function isListedAttachment( $post ) {
+		return ( isset( $post->post_type ) && $post->post_type === 'attachment' );
 	}
 
 	/**

@@ -91,13 +91,32 @@ class SQ_Models_Services_Redirects extends SQ_Models_Abstract_Seo {
 								}
 							}
 						}
-					} elseif ( $row = $wpdb->get_row( $wpdb->prepare( "SELECT id FROM `$wpdb->posts` WHERE `post_status` = %s AND `post_name` = %s", 'trash', $url_request . '__trashed' ) ) ) {
+					} elseif ( ! $this->isHomeUrl( SQ_Classes_Helpers_Tools::getOption( '404_url_redirect' ) ) && $row = $wpdb->get_row( $wpdb->prepare( "SELECT id FROM `$wpdb->posts` WHERE `post_status` = %s AND `post_name` = %s", 'trash', $url_request . '__trashed' ) ) ) {
+						//only when it will redirect: loading the trashed post would also give the 404 page that post's title, canonical and schema
 						$this->_post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->setPostByID( $row->id );
 					}
 				}
 			}
 
 		}
+	}
+
+	/**
+	 * Is this URL the site's home page (any scheme, www or trailing slash)
+	 *
+	 * @param string $url
+	 *
+	 * @return bool
+	 */
+	private function isHomeUrl( $url ) {
+		$norm = function ( $u ) {
+			$host = preg_replace( '/^www\./i', '', strtolower( (string) parse_url( $u, PHP_URL_HOST ) ) );
+			$path = trim( (string) parse_url( $u, PHP_URL_PATH ), '/' );
+
+			return $host . '/' . $path;
+		};
+
+		return $norm( $url ) === $norm( home_url() );
 	}
 
 	/**
@@ -108,6 +127,12 @@ class SQ_Models_Services_Redirects extends SQ_Models_Abstract_Seo {
 		if ( is_404() && isset( $_SERVER['REQUEST_URI'] ) ) {
 			//If there is no post found but the redirects are set for 404
 			if ( isset( $this->_post->sq->do_redirects ) && $this->_post->sq->do_redirects && SQ_Classes_Helpers_Tools::getOption( '404_url_redirect' ) ) {
+
+				//A removed page sent to the home page is a soft 404 for Google: show the normal 404 page then.
+				//A specific page the user chose as the Default Redirect URL still gets the redirect.
+				if ( $this->isHomeUrl( SQ_Classes_Helpers_Tools::getOption( '404_url_redirect' ) ) ) {
+					return;
+				}
 
 				header( 'X-Redirect-By: Squirrly SEO' );
 

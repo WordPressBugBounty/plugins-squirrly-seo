@@ -93,7 +93,7 @@ if ( ! isset( $view ) ) {
 										<?php if ( $ai_total > 0 ) { ?>
                                             <div class="col-6 m-0 p-0">
                                                 <div class="font-weight-bold text-primary" style="font-size: 2.4rem; line-height: 1.1;"><?php echo esc_html( number_format( $ai_reco_min ) . ' – ' . number_format( $ai_reco_max ) ) ?></div>
-                                                <div class="text-black-50 small"><?php echo esc_html__( "estimated AI recommendations & brand exposures", "squirrly-seo" ) ?></div>
+                                                <div class="text-black-50 small"><?php echo esc_html__( "Squirrly's estimate of AI answers that mention you (14 to 33 per tracked visit)", "squirrly-seo" ) ?></div>
                                             </div>
 										<?php } ?>
                                     </div>

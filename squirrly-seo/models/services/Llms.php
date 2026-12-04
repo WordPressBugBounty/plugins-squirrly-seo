@@ -38,26 +38,22 @@ class SQ_Models_Services_Llms extends SQ_Models_Abstract_Seo {
 		$llms_permission = array_filter( $llms_permission );
 
 		if ( empty( $llms_permission ) ) {
-			// Default llms.txt rules
+			//Default llms.txt in the llmstxt.org format: the site name, its description and the main links.
+			//(The old default copied robots.txt rules and usage lines that no AI system reads.)
 			$llms_permission = array(
-				'User-Agent: *',
-				'Allow: /',
-
-				'# Sensitive paths',
-				'Disallow: /wp-admin/',
-				'Disallow: /wp-login.php',
-				'Disallow: /xmlrpc.php',
-				'Disallow: /wp-json/',
-				'Disallow: /?author=',
-
-				'# Usage policy',
-				'Training: disallowed',
-				'Summarization: allowed',
-				'Embedding: allowed',
-
-				'# Attribution',
-				'Require-Attribution: true'
+				'# ' . wp_strip_all_tags( get_bloginfo( 'name' ) ),
 			);
+			if ( $tagline = wp_strip_all_tags( get_bloginfo( 'description' ) ) ) {
+				$llms_permission[] = '> ' . $tagline;
+			}
+			$llms_permission[] = '## Main pages';
+			$llms_permission[] = '- [Home](' . home_url( '/' ) . ')';
+			if ( SQ_Classes_Helpers_Tools::getOption( 'sq_auto_sitemap' ) ) {
+				$llms_permission[] = '- [Sitemap](' . home_url( '/sitemap.xml' ) . ')';
+			}
+		} else {
+			//Drop the made-up usage lines of the old default if they were saved: no AI system reads them
+			$llms_permission = array_values( array_diff( $llms_permission, array( '# Usage policy', 'Training: disallowed', 'Summarization: allowed', 'Embedding: allowed', '# Attribution', 'Require-Attribution: true' ) ) );
 		}
 
 		foreach ( $llms_permission as $row ) {

@@ -25,11 +25,8 @@ class SQ_Models_Indexnow {
 
 		$data = $this->getLinks( $urls );
 
-		//Send the ULRs to Google API Indexing
-		//Requires GSC Connection
-		$args['urls'] = $urls;
-		//loaded here because a cron retry boots like the frontend, where this class is not preloaded
-		SQ_Classes_ObjController::getClass( 'SQ_Classes_RemoteController' )::sendGSCIndex( $args );
+		//The URLs are no longer copied to Google's Indexing API: Google allows it only for job posting and livestream pages.
+		//Google finds normal pages through the sitemap and its own crawl; IndexNow below is unchanged.
 
 		//Default to the api.indexnow.org hub only - it forwards to every engine, so one request avoids the extra rate-limiting of pinging each engine directly.
 		$this->_apiUrls = SQ_Classes_Helpers_Tools::getOption( 'indexnow_endpoints' );

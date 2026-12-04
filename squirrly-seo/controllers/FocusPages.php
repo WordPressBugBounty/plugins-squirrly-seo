@@ -208,6 +208,7 @@ class SQ_Controllers_FocusPages extends SQ_Classes_FrontController {
 					'days_back' => $days_back
 				) );
 
+				$fpmap = array();
 				if ( ! empty( $focuspages ) ) {
 					foreach ( $focuspages as $focuspage ) {
 
@@ -241,6 +242,12 @@ class SQ_Controllers_FocusPages extends SQ_Classes_FrontController {
 
 						//If there is a local page, then show focus
 						if ( $focuspage->getWppost() ) {
+							//keep the signals current on Squirrly Cloud (no audit, once per page per hour) and remember the post for saves
+							if ( $focuspage->user_post_id && isset( $focuspage->getWppost()->ID ) ) {
+								$fpmap[ (int) $focuspage->getWppost()->ID ] = (int) $focuspage->user_post_id;
+								SQ_Classes_ObjController::getClass( 'SQ_Models_FocusPages' )->sendSignals( $focuspage->user_post_id, $focuspage->getWppost()->ID );
+							}
+
 							//if post_id is set, show only that focus page
 							if ( $sid && $focuspage->id <> $sid ) {
 								continue;
@@ -255,6 +262,11 @@ class SQ_Controllers_FocusPages extends SQ_Classes_FrontController {
 					}
 				}
 			}
+		}
+
+		//the WordPress posts that are Focus Pages, for sending signals when they're saved (the full list only)
+		if ( isset( $fpmap ) && ! $sid ) {
+			update_option( 'sq_focuspages_map', $fpmap, false );
 		}
 
 		//Remove the blank focus pages

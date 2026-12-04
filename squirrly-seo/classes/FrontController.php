@@ -170,6 +170,18 @@ class SQ_Classes_FrontController {
 	public function runFrontend() {
 		self::hookIndexnowRetry();
 
+		//Auto-Indexing for posts saved outside wp-admin: the block editor saves through the REST API and
+		//scheduled posts are published by WP-Cron. Never loaded for visitors.
+		if ( SQ_Classes_Helpers_Tools::getOption( 'sq_auto_indexnow' ) ) {
+			if ( ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) || ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
+				SQ_Classes_ObjController::getClass( 'SQ_Controllers_Indexnow' );
+			} else {
+				add_action( 'rest_api_init', function () {
+					SQ_Classes_ObjController::getClass( 'SQ_Controllers_Indexnow' );
+				} );
+			}
+		}
+
 		//WooCommerce product searches as indexable pages; guarded so a missing file can never break the frontend
 		if ( $searches = SQ_Classes_ObjController::getClass( 'SQ_Models_Searches' ) ) {
 			$searches->hookFrontend();

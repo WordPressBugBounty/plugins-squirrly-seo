@@ -51,6 +51,14 @@ class SQ_Controllers_Post extends SQ_Classes_FrontController {
 			add_action( 'save_post', array( $this, 'hookSavePost' ), 10, 2 );
 		}
 
+		//a Focus Page sends its new signals to Squirrly Cloud after the SEO is saved (no audit); other posts load nothing
+		add_action( 'save_post', function ( $post_id ) {
+			$map = get_option( 'sq_focuspages_map', array() );
+			if ( is_array( $map ) && isset( $map[ (int) $post_id ] ) ) {
+				SQ_Classes_ObjController::getClass( 'SQ_Models_FocusPages' )->sendSignalsOnSave( $post_id );
+			}
+		}, 99, 1 );
+
 		//Hook the Move To Trash action
 		add_action( 'wp_trash_post', array(
 			SQ_Classes_ObjController::getClass( 'SQ_Models_PostsList' ),

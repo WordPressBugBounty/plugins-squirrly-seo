@@ -25,6 +25,8 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
         if(!empty($post_types)) {
             //Only submit when the content actually changed in the editor
             add_action( 'post_updated', array( $this, 'postUpdated' ), 10, 3 );
+            //A scheduled post going live: WordPress fires no post_updated for it
+            add_action( 'transition_post_status', array( $this, 'postScheduled' ), 10, 3 );
 
             foreach ($post_types as $post_type) {
                 add_filter("save_post_{$post_type}", array($this, 'savePost'), 10, 3);
@@ -309,6 +311,28 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
     }
 
     /**
+     * Submit a scheduled post when it goes live (published by WP-Cron)
+     *
+     * @param string  $new_status
+     * @param string  $old_status
+     * @param WP_Post $post
+     *
+     * @return void
+     */
+    public function postScheduled( $new_status, $old_status, $post ) {
+        if ( $old_status !== 'future' || $new_status !== 'publish' || ! isset( $post->ID ) ) {
+            return;
+        }
+
+        $post_types = (array) SQ_Classes_Helpers_Tools::getOption( 'indexnow_post_type' );
+        if ( ! in_array( $post->post_type, $post_types, true ) ) {
+            return;
+        }
+
+        $this->savePost( $post->ID, $post, false );
+    }
+
+    /**
      * Submit a post that was inserted directly as published (no previous revision to compare with).
      *
      * @param  int     $post_id Post ID.
@@ -411,12 +435,18 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
         $this->deferred = array();
 
         //Close the connection first so the blocking submit adds no perceptible delay.
+        //Apache mod_php can't close it early: hand the submit to WP-Cron so the editor never waits on IndexNow.
+        $later = false;
         if ( function_exists( 'fastcgi_finish_request' ) ) {
             fastcgi_finish_request();
+        } elseif ( function_exists( 'litespeed_finish_request' ) ) {
+            litespeed_finish_request();
+        } elseif ( ! ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) && ! ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
+            $later = true;
         }
 
         foreach ( $urls as $url ) {
-            $this->submitUrl( $url, false );
+            $this->submitUrl( $url, false, $later );
         }
     }
 
@@ -427,7 +457,7 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
 	 *
 	 * @return false
 	 */
-    private function submitUrl( $url, $manual ) {
+    private function submitUrl( $url, $manual, $later = false ) {
 
         if ( !$url = apply_filters( 'sq_submit_url', $url, $manual ) ) {
             return false;
@@ -449,6 +479,11 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
             }
 
             return false;
+        }
+
+        //same args = one event, so repeated saves before the cron runs send the URL once
+        if ( $later ) {
+            return (bool) wp_schedule_single_event( time(), 'sq_indexnow_retry', array( (array) $url, 0 ) );
         }
 
         $submitted = $this->model->submitUrl( $url, $manual );
