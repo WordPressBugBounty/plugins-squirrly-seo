@@ -1257,10 +1257,10 @@ class SQ_Models_ImportExport {
 					}
 
 					if ( isset( $options['seopress_titles_tax_titles']['post_tag']['title'] ) && $options['seopress_titles_tax_titles']['post_tag']['title'] <> '' ) {
-						$patterns['tax-post_tag']['title'] = preg_replace( '/%%([^\%]+)%%/', '{{$1}}', str_replace( array_keys( $findreplace ), array_values( $findreplace ), $options['seopress_titles_tax_titles']['post_tag']['title'] ) );
+						$patterns['tag']['title'] = preg_replace( '/%%([^\%]+)%%/', '{{$1}}', str_replace( array_keys( $findreplace ), array_values( $findreplace ), $options['seopress_titles_tax_titles']['post_tag']['title'] ) );
 					}
 					if ( isset( $options['seopress_titles_tax_titles']['post_tag']['description'] ) && $options['seopress_titles_tax_titles']['post_tag']['description'] <> '' ) {
-						$patterns['tax-post_tag']['description'] = preg_replace( '/%%([^\%]+)%%/', '{{$1}}', str_replace( array_keys( $findreplace ), array_values( $findreplace ), $options['seopress_titles_tax_titles']['post_tag']['description'] ) );
+						$patterns['tag']['description'] = preg_replace( '/%%([^\%]+)%%/', '{{$1}}', str_replace( array_keys( $findreplace ), array_values( $findreplace ), $options['seopress_titles_tax_titles']['post_tag']['description'] ) );
 					}
 
 					if ( isset( $options['seopress_titles_tax_titles']['product_cat']['title'] ) && $options['seopress_titles_tax_titles']['product_cat']['title'] <> '' ) {

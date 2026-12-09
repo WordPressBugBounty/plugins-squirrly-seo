@@ -44,7 +44,8 @@ if ( ! isset( $view ) ) {
 
 	            if ( ! empty( $types ) ) {
 		            foreach ( $types as $pattern => $name ) {
-			            if ( ! apply_filters( 'sq_automation_validate_pattern', $pattern ) ) {
+			            //a post type that was already added must still offer its archive; other excluded types stay out
+			            if ( ! apply_filters( 'sq_automation_validate_pattern', $pattern ) && ! array_key_exists( $pattern, (array) SQ_Classes_Helpers_Tools::getOption( 'patterns' ) ) ) {
 				            continue;
 			            }
 

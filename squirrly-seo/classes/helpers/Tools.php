@@ -1821,6 +1821,76 @@ class SQ_Classes_Helpers_Tools
     }
 
     /**
+     * Width and height of a Media Library image from its URL: the full image or one of its sizes (-300x200).
+     *
+     * @param string $url
+     *
+     * @return array array( width, height ), both 0 when the size is unknown
+     */
+    public static function getMediaSize($url)
+    {
+        static $sizes = array();
+
+        $url = (string)$url;
+        if ($url === '') {
+            return array(0, 0);
+        }
+
+        if (isset($sizes[$url])) {
+            return $sizes[$url];
+        }
+
+        $sizes[$url] = array(0, 0);
+
+        if (!function_exists('attachment_url_to_postid')) {
+            return $sizes[$url];
+        }
+
+        $clean = preg_replace('/[?#].*$/', '', $url);
+        $file = wp_basename($clean);
+
+        $id = attachment_url_to_postid($clean);
+        if (!$id && preg_match('/^(.+)-\d+x\d+(\.[a-z0-9]+)$/i', $clean, $match)) {
+            $id = attachment_url_to_postid($match[1] . $match[2]);
+        }
+
+        if ($id && ($meta = wp_get_attachment_metadata($id)) && is_array($meta)) {
+            if (isset($meta['file'], $meta['width'], $meta['height']) && wp_basename($meta['file']) === $file) {
+                $sizes[$url] = array((int)$meta['width'], (int)$meta['height']);
+            } elseif (!empty($meta['sizes']) && is_array($meta['sizes'])) {
+                foreach ($meta['sizes'] as $size) {
+                    if (isset($size['file'], $size['width'], $size['height']) && $size['file'] === $file) {
+                        $sizes[$url] = array((int)$size['width'], (int)$size['height']);
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $sizes[$url];
+    }
+
+    /**
+     * An ImageObject for the schema with the image's real size (unknown sizes are left out, not guessed)
+     *
+     * @param string $url
+     *
+     * @return array
+     */
+    public static function getImageObject($url)
+    {
+        $size = self::getMediaSize($url);
+        $image = array("@type" => "ImageObject", "url" => $url);
+
+        if ($size[0] > 0 && $size[1] > 0) {
+            $image["height"] = $size[1];
+            $image["width"] = $size[0];
+        }
+
+        return $image;
+    }
+
+    /**
      * Check the user capability for the roles attached
      *
      * @param  $cap

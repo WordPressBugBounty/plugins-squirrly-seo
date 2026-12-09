@@ -3,8 +3,8 @@ Contributors: cifi, calinvingan, florinmuresan, nagy.sorel
 Donate link: https://plugin.squirrly.co/squirrly-seo-pricing/
 Tags: SEO, AEO, GEO, schema, sitemap
 Requires at least: 5.3
-Tested up to: 7.1
-Stable tag: 14.2.15
+Tested up to: 7.2
+Stable tag: 14.2.16
 Requires PHP: 7.0
 License: GPLv2 or later
 
@@ -135,6 +135,12 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 7. Squirrly SEO - SEO Briefcase
 
 == Changelog ==
+= 14.2.16 =
+* Fix: SEO Automation still offers the Archive of a post type after you add that post type.
+* Fix: Importing tag titles and descriptions from SEOPress fills the Tag pattern.
+* Fix: With WPML, saving Automation with All languages selected keeps the patterns of each language.
+* Fix: The schema image shows its real width and height from the Media Library, also when an Open Graph image is set.
+
 = 14.2.15 =
 * Fix: Security: Squirrly Cloud requests use HTTPS and check the server's certificate. Servers that can't still connect, as before.
 

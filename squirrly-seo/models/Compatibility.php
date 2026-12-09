@@ -233,7 +233,7 @@ class SQ_Models_Compatibility {
 						$language = strtolower( pll_current_language() );
 					} elseif ( $wpml = apply_filters( 'wpml_current_language', NULL ) ) {
 						if($wpml == 'all'){
-							delete_option( SQ_ML_PATTERNS);
+							//"All languages" edits the shared patterns only: each language keeps its own (they were all deleted)
                             return;
 						}else{
 							$language = strtolower($wpml);

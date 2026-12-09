@@ -522,12 +522,7 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 		}
 
 		if ( $this->_post->sq->og_media <> '' ) {
-			$markup['image'] = array(
-				"@type"  => "ImageObject",
-				"url"    => $this->_post->sq->og_media,
-				"height" => 500,
-				"width"  => 500,
-			);
+			$markup['image'] = SQ_Classes_Helpers_Tools::getImageObject( $this->_post->sq->og_media );
 		} else {
 			$this->_setMedia( $markup );
 		}
@@ -654,12 +649,7 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 		}
 
 		if ( $this->_post->sq->og_media <> '' ) {
-			$markup['image'] = array(
-				"@type"  => "ImageObject",
-				"url"    => $this->_post->sq->og_media,
-				"height" => 500,
-				"width"  => 500,
-			);
+			$markup['image'] = SQ_Classes_Helpers_Tools::getImageObject( $this->_post->sq->og_media );
 		} else {
 			$this->_setMedia( $markup );
 		}
@@ -698,12 +688,7 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 		}
 
 		if ( $this->_post->sq->og_media <> '' ) {
-			$markup['image'] = array(
-				"@type"  => "ImageObject",
-				"url"    => $this->_post->sq->og_media,
-				"height" => 500,
-				"width"  => 500,
-			);
+			$markup['image'] = SQ_Classes_Helpers_Tools::getImageObject( $this->_post->sq->og_media );
 		} else {
 			$this->_setMedia( $markup );
 		}
@@ -840,12 +825,7 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 
 		if ( $args['image'] ) {
 			if ( $this->_post->sq->og_media <> '' ) {
-				$markup['image'] = array(
-					"@type"  => "ImageObject",
-					"url"    => $this->_post->sq->og_media,
-					"height" => 500,
-					"width"  => 500,
-				);
+				$markup['image'] = SQ_Classes_Helpers_Tools::getImageObject( $this->_post->sq->og_media );
 			} else {
 				$this->_setMedia( $markup );
 			}
@@ -1256,12 +1236,7 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 		}
 
 		if ( $this->_post->sq->og_media <> '' ) {
-			$markup['image'] = array(
-				"@type"  => "ImageObject",
-				"url"    => $this->_post->sq->og_media,
-				"height" => 500,
-				"width"  => 700,
-			);
+			$markup['image'] = SQ_Classes_Helpers_Tools::getImageObject( $this->_post->sq->og_media );
 		} else {
 			$this->_setMedia( $markup );
 		}
