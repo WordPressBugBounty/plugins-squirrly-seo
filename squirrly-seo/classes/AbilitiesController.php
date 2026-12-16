@@ -252,7 +252,7 @@ class SQ_Classes_AbilitiesController {
 				'method'      => 'getBriefcase',
 				'cap'         => 'sq_manage_snippet',
 				'schema'      => $paging,
-				'description' => 'List the keywords saved in the Squirrly Briefcase for this site, with their labels and research data. Use this to find out which keywords the site is already targeting before suggesting new ones.',
+				'description' => 'List the keywords saved in the Squirrly Briefcase for this site, with their labels and research data. Use this to find out which keywords the site is already targeting before suggesting new ones. Each keyword lists its pages in "posts" (post ID and address) and their Live Assistant scores in "posts_optimized"; a null score means "Not scored yet", not 0%.',
 			),
 			array(
 				'name'        => 'squirrly/get-ranks',

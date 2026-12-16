@@ -86,19 +86,6 @@ if ( ! isset( $view ) ) {
                                     <div class="col-12 row m-0 p-0 sq_advanced">
                                         <div class="checker col-12 row my-4 p-0 mx-0">
                                             <div class="col-12 p-0 m-0 sq-switch sq-switch-sm">
-                                                <input type="hidden" name="sq_sla_social_fetch" value="0"/>
-                                                <input type="checkbox" id="sq_sla_social_fetch" name="sq_sla_social_fetch" class="sq-switch" <?php echo( SQ_Classes_Helpers_Tools::getOption( 'sq_sla_social_fetch' ) ? 'checked="checked"' : '' ) ?> value="1"/>
-                                                <label for="sq_sla_social_fetch" class="ml-1"><?php echo esc_html__( "Fetch Snippet on Social Media", "squirrly-seo" ); ?>
-                                                    <a href="https://howto.squirrly.co/kb/squirrly-live-assistant/#fetch_snippet" target="_blank"><i class="fa-solid fa-question-circle m-0 px-2" style="display: inline;"></i></a>
-                                                </label>
-                                                <div class="small text-black-50 ml-5"><?php echo sprintf( esc_html__( "Automatically fetch the Squirrly Snippet on %sFacebook Sharing Debugger%s every time you update the content on a page.", "squirrly-seo" ), '<a href="https://developers.facebook.com/tools/debug/" target="_blank">', '</a>' ); ?></div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-12 row m-0 p-0 sq_advanced">
-                                        <div class="checker col-12 row my-4 p-0 mx-0">
-                                            <div class="col-12 p-0 m-0 sq-switch sq-switch-sm">
                                                 <input type="hidden" name="sq_local_images" value="0"/>
                                                 <input type="checkbox" id="sq_local_images" name="sq_local_images" class="sq-switch" <?php echo( SQ_Classes_Helpers_Tools::getOption( 'sq_local_images' ) ? 'checked="checked"' : '' ) ?> value="1"/>
                                                 <label for="sq_local_images" class="ml-1"><?php echo esc_html__( "Download Remote Images", "squirrly-seo" ); ?>

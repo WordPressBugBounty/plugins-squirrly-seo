@@ -4,7 +4,7 @@ Donate link: https://plugin.squirrly.co/squirrly-seo-pricing/
 Tags: SEO, AEO, GEO, schema, sitemap
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 14.2.16
+Stable tag: 14.2.17
 Requires PHP: 7.0
 License: GPLv2 or later
 
@@ -135,11 +135,24 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 7. Squirrly SEO - SEO Briefcase
 
 == Changelog ==
+= 14.2.17 =
+* New: "Noindex Empty Categories and Tags" (Technical SEO > Tweaks & Sitemaps) puts noindex,follow on categories, tags and product categories with no published items. It is on in the Recommended and Expert modes.
+* Update: Removed the Moz Backlinks check from the GEO Audit, along with the Moz and Majestic cards in All Features.
+* Update: Focus Pages no longer show the Backlinks and Page Authority columns, which relied on Moz and Majestic data.
+* Update: Assigning a keyword to a page through an AI assistant sends the page to Squirrly Cloud first, so it shows in the Briefcase with its address.
+* Fix: The SEO title and description now go into WPML translation jobs and new Polylang translations.
+
 = 14.2.16 =
+* Update: The AI connection works next to other AI plugins, with its own sign-in addresses. Connected assistants stay connected.
+* Fix: The AI Tools connection check shows when another plugin answers the sign-in addresses.
 * Fix: SEO Automation still offers the Archive of a post type after you add that post type.
 * Fix: Importing tag titles and descriptions from SEOPress fills the Tag pattern.
 * Fix: With WPML, saving Automation with All languages selected keeps the patterns of each language.
 * Fix: The schema image shows its real width and height from the Media Library, also when an Open Graph image is set.
+* Update: Technical SEO > Connect Tools opens without a Squirrly Cloud account; only the Google sign-in asks for it.
+* Update: Activating the plugin no longer sends you to the connect screen first.
+* Update: The Recommended and Expert setup modes also switch on SEO Links.
+* Update: Removed the Fetch Snippet on Social Media switch, which had no effect.
 
 = 14.2.15 =
 * Fix: Security: Squirrly Cloud requests use HTTPS and check the server's certificate. Servers that can't still connect, as before.

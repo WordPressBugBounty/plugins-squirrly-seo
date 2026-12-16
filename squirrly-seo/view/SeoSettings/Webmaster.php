@@ -63,6 +63,12 @@ if ( ! isset( $view ) ) {
                                     </h3>
                                 </div>
 
+								<?php if ( SQ_Classes_Helpers_Tools::getOption( 'sq_api' ) == '' ) { ?>
+                                    <div class="col-12 m-0 p-0 my-4">
+                                        <div class="small"><?php echo esc_html__( "Signing in with Google here uses your free Squirrly Cloud account. The tracking and verification codes under Place Trackers, AMP, Webmaster Extras and AI Tools work without it.", 'squirrly-seo' ); ?></div>
+                                        <a href="<?php echo esc_url( SQ_Classes_Helpers_Tools::getAdminUrl( 'sq_dashboard' ) ) ?>" class="btn btn-primary btn-lg mt-3"><?php echo esc_html__( "Connect to Squirrly Cloud", 'squirrly-seo' ); ?></a>
+                                    </div>
+								<?php } else { ?>
                                 <div class="col-12 m-0 p-0 my-5">
                                     <div class="col-12 row m-0 p-0 my-5">
 										<?php if ( $connect->google_analytics ) { ?>
@@ -201,6 +207,7 @@ if ( ! isset( $view ) ) {
 
                                     </div>
                                 </div>
+								<?php } ?>
 
                             </div>
 
@@ -511,6 +518,7 @@ if ( ! isset( $view ) ) {
                                                 </div>
                                                 <div class="col-8 m-0 p-0">
 
+													<?php $sq_mcp_addresses = SQ_Classes_McpOauthController::getCheckedAddresses(); ?>
 													<?php foreach ( $sq_mcp_checks as $sq_mcp_label => $sq_mcp_check ) { ?>
                                                         <div class="col-12 m-0 p-0 mb-2">
 															<?php if ( $sq_mcp_check['ok'] ) { ?>
@@ -518,7 +526,7 @@ if ( ! isset( $view ) ) {
 															<?php } else { ?>
                                                                 <i class="fa-solid fa-circle-xmark text-danger"></i>
 															<?php } ?>
-                                                            <span class="ml-1"><?php echo esc_html( home_url( SQ_Classes_McpOauthController::$discovery[ $sq_mcp_label ] ) ); ?></span>
+                                                            <span class="ml-1"><?php echo esc_html( home_url( $sq_mcp_addresses[ $sq_mcp_label ] ) ); ?></span>
                                                             <span class="small text-black-50 ml-1"><?php echo esc_html( $sq_mcp_check['code'] ? $sq_mcp_check['code'] : '-' ); ?></span>
                                                         </div>
 													<?php } ?>

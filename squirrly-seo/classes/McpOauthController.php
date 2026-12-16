@@ -35,6 +35,12 @@ class SQ_Classes_McpOauthController {
 	);
 
 	/** @var array the discovery documents claude.ai fetches, by label */
+	/** Path of Squirrly's own sign-in server, used for its issuer and discovery addresses */
+	const ISSUER_PATH = 'squirrly-mcp';
+
+	/** @var bool Squirrly runs its own sign-in server (not WP Rocket's or Imagify's shared one) */
+	protected static $ownAddresses = false;
+
 	public static $discovery = array(
 		'protected-resource'   => '/.well-known/oauth-protected-resource',
 		'authorization-server' => '/.well-known/oauth-authorization-server',
@@ -131,6 +137,209 @@ class SQ_Classes_McpOauthController {
 		} catch ( Throwable $e ) {
 			return;
 		}
+
+		$this->useOwnSignInAddresses();
+	}
+
+	/**
+	 * Squirrly's own sign-in addresses (RFC 9728 / RFC 8414 with a path).
+	 *
+	 * A site has one /.well-known/oauth-protected-resource, and other MCP plugins answer it with their own
+	 * sign-in. So the Squirrly server points assistants to addresses of its own. The site-wide ones keep
+	 * answering as before, and tokens are unchanged, so existing connections stay connected.
+	 */
+	protected function useOwnSignInAddresses() {
+		self::$ownAddresses = true;
+
+		//before other plugins answer anything under /.well-known/ (they hook parse_request at 0)
+		add_action( 'parse_request', array( $this, 'serveOwnDiscovery' ), -10 );
+		//a sign-in that started from our own documents must be told our own issuer (RFC 9207)
+		add_action( 'init', array( $this, 'rememberOwnIssuer' ), 1 );
+		add_filter( 'wp_redirect', array( $this, 'answerWithOwnIssuer' ), 20 );
+		add_filter( 'rest_post_dispatch', array( $this, 'pointToOwnDiscovery' ), PHP_INT_MAX, 3 );
+	}
+
+	/**
+	 * The issuer of Squirrly's sign-in server
+	 *
+	 * @return string
+	 */
+	public static function getIssuer() {
+		return home_url( '/' . self::ISSUER_PATH );
+	}
+
+	/**
+	 * Where the two sign-in documents of the Squirrly server live.
+	 * On a site in its own folder the standard addresses would be at the domain root, which isn't this site,
+	 * so they stay under the site address.
+	 *
+	 * @return array 'protected-resource' and 'authorization-server', as paths relative to the site address
+	 */
+	public static function getOwnDiscoveryPaths() {
+		$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+
+		if ( $home === '' ) {
+			return array(
+				'protected-resource'   => '/.well-known/oauth-protected-resource/' . trim( (string) wp_parse_url( self::getServerUrl(), PHP_URL_PATH ), '/' ),
+				'authorization-server' => '/.well-known/oauth-authorization-server/' . self::ISSUER_PATH,
+			);
+		}
+
+		return array(
+			'protected-resource'   => '/.well-known/oauth-protected-resource/' . self::ISSUER_PATH,
+			'authorization-server' => '/' . self::ISSUER_PATH . '/.well-known/openid-configuration',
+		);
+	}
+
+	/**
+	 * Which of Squirrly's sign-in documents this request asks for
+	 *
+	 * @param string $path Request path relative to the site address, without slashes at the ends
+	 *
+	 * @return string 'protected-resource', 'authorization-server', 'openid-configuration' or ''
+	 */
+	public static function matchOwnDiscovery( $path ) {
+		$issuer = self::ISSUER_PATH;
+		$server = trim( (string) wp_parse_url( self::getServerUrl(), PHP_URL_PATH ), '/' );
+		$home   = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+		//the server path relative to the site address
+		if ( $home !== '' && strpos( $server, $home . '/' ) === 0 ) {
+			$server = substr( $server, strlen( $home ) + 1 );
+		}
+
+		if ( $path === '.well-known/oauth-protected-resource/' . $issuer || $path === '.well-known/oauth-protected-resource/' . $server ) {
+			return 'protected-resource';
+		}
+		if ( $path === '.well-known/oauth-authorization-server/' . $issuer ) {
+			return 'authorization-server';
+		}
+		if ( $path === '.well-known/openid-configuration/' . $issuer || $path === $issuer . '/.well-known/openid-configuration' ) {
+			return 'openid-configuration';
+		}
+
+		return '';
+	}
+
+	/**
+	 * Answer a request for one of Squirrly's sign-in documents
+	 */
+	public function serveOwnDiscovery() {
+		if ( empty( $_SERVER['REQUEST_URI'] ) ) {
+			return;
+		}
+
+		$path = trim( (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' );
+		$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+		if ( $home !== '' && strpos( $path, $home . '/' ) === 0 ) {
+			$path = substr( $path, strlen( $home ) + 1 );
+		}
+
+		if ( ! $document = self::matchOwnDiscovery( $path ) ) {
+			return;
+		}
+
+		if ( $document === 'protected-resource' ) {
+			$body = array(
+				'resource'                 => self::getServerUrl(),
+				'authorization_servers'    => array( self::getIssuer() ),
+				'bearer_methods_supported' => array( 'header' ),
+				'scopes_supported'         => array( 'mcp' ),
+			);
+		} else {
+			$base = home_url();
+			$body = array(
+				'issuer'                                         => self::getIssuer(),
+				'authorization_endpoint'                         => $base . '/oauth/authorize?sq_iss=1',
+				'token_endpoint'                                 => $base . '/oauth/token',
+				'revocation_endpoint'                            => $base . '/oauth/revoke',
+				'response_types_supported'                       => array( 'code' ),
+				'grant_types_supported'                          => array( 'authorization_code', 'refresh_token' ),
+				'code_challenge_methods_supported'               => array( 'S256' ),
+				'scopes_supported'                               => array( 'mcp' ),
+				'token_endpoint_auth_methods_supported'          => array( 'none' ),
+				'client_id_metadata_document_supported'          => true,
+				'authorization_response_iss_parameter_supported' => true,
+			);
+			if ( $document === 'openid-configuration' ) {
+				$body['jwks_uri']                              = $base . '/.well-known/jwks.json';
+				$body['subject_types_supported']               = array( 'public' );
+				$body['id_token_signing_alg_values_supported'] = array( 'RS256' );
+			}
+		}
+
+		status_header( 200 );
+		nocache_headers();
+		header( 'Access-Control-Allow-Origin: *' );
+		wp_send_json( $body );
+	}
+
+	/**
+	 * Note that this sign-in (identified by its state) came through Squirrly's own documents
+	 */
+	public function rememberOwnIssuer() {
+		if ( ! empty( $_GET['sq_iss'] ) && ! empty( $_GET['state'] ) ) {
+			set_transient( 'sq_mcp_iss_' . md5( sanitize_text_field( wp_unslash( $_GET['state'] ) ) ), 1, HOUR_IN_SECONDS );
+		}
+	}
+
+	/**
+	 * Send our own issuer back to the assistant for a sign-in that started from our documents
+	 *
+	 * @param string $location
+	 *
+	 * @return string
+	 */
+	public function answerWithOwnIssuer( $location ) {
+		if ( ! is_string( $location ) || strpos( $location, 'iss=' ) === false ) {
+			return $location;
+		}
+
+		$query = array();
+		wp_parse_str( (string) wp_parse_url( $location, PHP_URL_QUERY ), $query );
+
+		if ( empty( $query['state'] ) || empty( $query['iss'] ) || rtrim( rawurldecode( $query['iss'] ), '/' ) !== rtrim( home_url(), '/' ) ) {
+			return $location;
+		}
+
+		if ( ! get_transient( 'sq_mcp_iss_' . md5( sanitize_text_field( $query['state'] ) ) ) ) {
+			return $location;
+		}
+
+		return add_query_arg( 'iss', rawurlencode( self::getIssuer() ), remove_query_arg( 'iss', $location ) );
+	}
+
+	/**
+	 * The "sign in first" answer of the Squirrly server names Squirrly's own document
+	 *
+	 * @param WP_HTTP_Response $response
+	 * @param WP_REST_Server $server
+	 * @param WP_REST_Request $request
+	 *
+	 * @return WP_HTTP_Response
+	 */
+	public function pointToOwnDiscovery( $response, $server, $request ) {
+		if ( ! is_object( $response ) || ! is_object( $request ) || $request->get_route() !== '/mcp/' . self::SERVER_ID ) {
+			return $response;
+		}
+
+		if ( 401 !== (int) $response->get_status() ) {
+			return $response;
+		}
+
+		$paths   = self::getOwnDiscoveryPaths();
+		$headers = $response->get_headers();
+		$current = isset( $headers['WWW-Authenticate'] ) ? $headers['WWW-Authenticate'] : '';
+		$url     = 'resource_metadata="' . esc_url_raw( home_url( $paths['protected-resource'] ) ) . '"';
+
+		if ( preg_match( '/resource_metadata="[^"]*"/', $current ) ) {
+			$current = preg_replace( '/resource_metadata="[^"]*"/', $url, $current );
+		} else {
+			$current = 'Bearer ' . $url;
+		}
+
+		$response->header( 'WWW-Authenticate', $current );
+
+		return $response;
 	}
 
 	/**
@@ -455,6 +664,16 @@ class SQ_Classes_McpOauthController {
 	}
 
 	/**
+	 * The two addresses an assistant fetches for the Squirrly server: Squirrly's own ones, or the site-wide
+	 * ones when Squirrly shares WP Rocket's or Imagify's sign-in server.
+	 *
+	 * @return array label => path
+	 */
+	public static function getCheckedAddresses() {
+		return self::$ownAddresses ? self::getOwnDiscoveryPaths() : self::$discovery;
+	}
+
+	/**
 	 * Check that the two documents claude.ai fetches actually reach WordPress.
 	 *
 	 * A web server can answer them before WordPress ever runs - the usual causes are an
@@ -467,7 +686,7 @@ class SQ_Classes_McpOauthController {
 	public static function checkDiscovery() {
 		$results = array();
 
-		foreach ( self::$discovery as $label => $path ) {
+		foreach ( self::getCheckedAddresses() as $label => $path ) {
 
 			//sslverify stays on: Claude will not connect to a site whose certificate does not
 			//validate, so a certificate this site cannot verify itself is a real failure worth
@@ -497,14 +716,47 @@ class SQ_Classes_McpOauthController {
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			$body = json_decode( wp_remote_retrieve_body( $response ), true );
 
+			$ok = ( 200 === $code && is_array( $body ) && ! empty( $body ) );
+
+			//another MCP plugin can answer these site-wide addresses with its own sign-in: that is not Squirrly being reachable
+			$other = ( $ok && ! self::isOwnDocument( $label, $body ) );
+
 			$results[ $label ] = array(
 				'code'    => $code,
-				'ok'      => ( 200 === $code && is_array( $body ) && ! empty( $body ) ),
-				'message' => self::explainCode( $code ),
+				'ok'      => ( $ok && ! $other ),
+				'message' => $other ? array(
+					'cause'    => __( "Another plugin on this site answers this address, so AI assistants are sent to its sign-in instead of Squirrly's.", 'squirrly-seo' ),
+					'footnote' => __( "Turn off the sign-in (OAuth) option in the other AI connection plugin, then check again.", 'squirrly-seo' ),
+				) : self::explainCode( $code ),
 			);
 		}
 
 		return $results;
+	}
+
+	/**
+	 * Whether a sign-in document points to this plugin's server, not to another plugin's.
+	 * Only the paths are compared, so a proxy that changes the scheme or host doesn't count as another plugin.
+	 *
+	 * @param string $label 'protected-resource' or 'authorization-server'
+	 * @param array $body The decoded document
+	 *
+	 * @return bool
+	 */
+	protected static function isOwnDocument( $label, $body ) {
+		if ( $label === 'protected-resource' ) {
+			$key = 'resource';
+			$own = self::getServerUrl();
+		} else {
+			$key = 'authorization_endpoint';
+			$own = home_url( '/oauth/authorize' );
+		}
+
+		if ( empty( $body[ $key ] ) || ! is_string( $body[ $key ] ) ) {
+			return false;
+		}
+
+		return untrailingslashit( (string) wp_parse_url( $body[ $key ], PHP_URL_PATH ) ) === untrailingslashit( (string) wp_parse_url( $own, PHP_URL_PATH ) );
 	}
 
 	/**

@@ -482,20 +482,6 @@ class SQ_Core_BlockFeatures extends SQ_Classes_BlockController {
 				'show'        => SQ_Classes_Helpers_Tools::getMenuVisible( 'show_assistant' ),
 			),//Frontend SEO Snippet
 			array(
-				'title'       => "Fetch SEO Snippet",
-				'description' => sprintf( "Automatically <strong>fetch the Squirrly Snippet</strong> on %sFacebook Sharing Debugger%s every time you update the content on a page.", '<a href="https://developers.facebook.com/tools/debug/" target="_blank">', '</a>' ),
-				'category'    => "METAs Features",
-				'mainfeature' => false,
-				'option'      => 'sq_sla_social_fetch',
-				'active'      => SQ_Classes_Helpers_Tools::getOption( 'sq_sla_social_fetch' ),
-				'optional'    => true,
-				'connection'  => true,
-				'logo'        => 'fa-solid fa-arrows-repeat',
-				'link'        => SQ_Classes_Helpers_Tools::getAdminUrl( 'sq_assistant', 'settings' ),
-				'details'     => 'https://howto.squirrly.co/kb/squirrly-live-assistant/#fetch_social',
-				'show'        => SQ_Classes_Helpers_Tools::getMenuVisible( 'show_assistant' ),
-			), //
-			array(
 				'title'       => "Remove META Duplicate",
 				'description' => "Fix Duplicate Title, Description, Canonical, Dublin Core, Robots and more without writing a line of code.",
 				'category'    => "METAs Features",
@@ -650,34 +636,7 @@ class SQ_Core_BlockFeatures extends SQ_Classes_BlockController {
 				'details'     => 'https://howto.squirrly.co/',
 				'show'        => true,
 			), //
-			array(
-				'title'       => "Moz",
-				'description' => "Receive information about <strong>Backlinks and Authority from Moz.com</strong> directly in your GEO Audit report.",
-				'category'    => "Integration Features",
-				'mainfeature' => false,
-				'option'      => false,
-				'active'      => true,
-				'optional'    => false,
-				'connection'  => true,
-				'logo'        => 'fa-solid fa-puzzle-piece',
-				'link'        => SQ_Classes_Helpers_Tools::getAdminUrl( 'sq_audits', 'audits' ),
-				'details'     => 'https://howto.squirrly.co/kb/seo-audit/#moz',
-				'show'        => SQ_Classes_Helpers_Tools::getMenuVisible( 'show_audit' ),
-			), //SEO Audit Moz
-			array(
-				'title'       => "Majestic",
-				'description' => "Receive information about <strong>Backlinks from Majestic.com</strong> directly in your Focus Pages report.",
-				'category'    => "Integration Features",
-				'mainfeature' => false,
-				'option'      => false,
-				'active'      => true,
-				'optional'    => false,
-				'connection'  => true,
-				'logo'        => 'fa-solid fa-puzzle-piece',
-				'link'        => SQ_Classes_Helpers_Tools::getAdminUrl( 'sq_audits', 'audits' ),
-				'details'     => 'https://howto.squirrly.co/kb/focus-pages-page-audits/#page_authority',
-				'show'        => SQ_Classes_Helpers_Tools::getMenuVisible( 'show_audit' ),
-			), //SEO Focus Pages Majestic
+			//Moz and Majestic cards removed: neither service returns data for Squirrly any more
 			array(
 				'title'       => "Semrush",
 				'description' => "Receive <strong>Semrush Rank and Backlinks</strong> information directly in your Audit report.",

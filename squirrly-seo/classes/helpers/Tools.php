@@ -56,6 +56,11 @@ class SQ_Classes_Helpers_Tools
 	    //Check the updates
 	    self::checkUpdate();
 
+	    //WPML / Polylang: copy the saved SEO titles and descriptions to post meta once, in batches, for translation jobs
+	    if ( is_admin() && $qssModel && SQ_Classes_Helpers_Tools::getOption( 'sq_ml_meta_backfill' ) !== 'done' ) {
+		    $qssModel->backfillPostMeta();
+	    }
+
         //add extra links to the plugin in the Plugins list
         add_filter("plugin_row_meta", array($this, 'hookExtraLinks'), 10, 4);
 
@@ -150,6 +155,7 @@ class SQ_Classes_Helpers_Tools
         $default = array(
             //Global settings
             'sq_version' => '',
+            'sq_ml_meta_backfill' => '', //WPML/Polylang post meta backfill: last qss id done, or 'done'
             'sq_api' => '',
             'sq_installed' => gmdate('Y-m-d H:i:s'),
             //
@@ -199,7 +205,6 @@ class SQ_Classes_Helpers_Tools
             'sq_keyword_help' => 1,
             'sq_local_images' => 0,
             'sq_img_licence' => 1,
-            'sq_sla_social_fetch' => 0,
 			'sq_media_library_images' => 0,
 
             //JsonLD
@@ -370,6 +375,7 @@ class SQ_Classes_Helpers_Tools
             'sq_use_dashboard' => 1,
             'sq_attachment_redirect' => 0,
             'sq_term_noindex_empty' => 1,
+            'sq_noindex_empty_terms' => 0, //1 = noindex category/tag/taxonomy pages with no published items (new key: the old sq_term_noindex_empty default was stored on many sites)
             '404_url_redirect' => home_url(),
             'sq_external_nofollow' => 1,
             'sq_external_exception' => array(),
@@ -877,7 +883,6 @@ class SQ_Classes_Helpers_Tools
                 $options['sq_auto_robots'] = 0;
                 $options['sq_auto_llms'] = 0;
                 $options['sq_auto_facebook'] = 0;
-                $options['sq_sla_social_fetch'] = 0;
                 $options['sq_auto_twitter'] = 0;
                 $options['sq_auto_tracking'] = 0;
                 $options['sq_auto_pixels'] = 0;
@@ -887,6 +892,8 @@ class SQ_Classes_Helpers_Tools
                 $options['sq_auto_favicon'] = 0;
 	            $options['sq_auto_indexnow'] = 0;
 	            $options['sq_auto_innelinks'] = 0;
+	            $options['sq_auto_links'] = 0;
+	            $options['sq_noindex_empty_terms'] = 0;
                 $options['sq_redirects'] = 0;
             }
 
@@ -902,7 +909,6 @@ class SQ_Classes_Helpers_Tools
                 $options['sq_auto_robots'] = 1;
                 $options['sq_auto_llms'] = 1;
                 $options['sq_auto_facebook'] = 1;
-                $options['sq_sla_social_fetch'] = 1;
                 $options['sq_auto_twitter'] = 1;
                 $options['sq_auto_tracking'] = 1;
                 $options['sq_auto_pixels'] = 1;
@@ -911,6 +917,8 @@ class SQ_Classes_Helpers_Tools
                 $options['sq_use_frontend'] = 1;
 	            $options['sq_auto_indexnow'] = 1;
 	            $options['sq_auto_innelinks'] = 1;
+	            $options['sq_auto_links'] = 1;
+	            $options['sq_noindex_empty_terms'] = 1;
 	            $options['sq_redirects'] = 1;
             }
 

@@ -415,19 +415,8 @@ class SQ_Models_Audits {
 
 			),
 			'inbound'   => array(
+				//Moz Backlinks removed: Moz no longer returns data for it, so the row the Cloud still sends is skipped
 
-				'MozLinks'      => array(
-					'complete'     => false,
-					'title'        => esc_html__( "Moz Backlinks", 'squirrly-seo' ),
-					'success'      => '{total} ' . esc_html__( "link(s)", 'squirrly-seo' ),
-					'fail'         => '{total} ' . esc_html__( "link(s)", 'squirrly-seo' ),
-					'success_list' => '<div class="sq_list_success_title">' . esc_html__( "Moz Backlinks Count", 'squirrly-seo' ) . ':</div><div class="sq_list_success">%s</div>',
-					'fail_list'    => '<div class="sq_list_error_title">' . esc_html__( "Moz Backlinks Count", 'squirrly-seo' ) . ':</div><div class="sq_list_error">%s</div>',
-					'description'  => sprintf( esc_html__( "Backlinks are links from other sites to yours. They act as votes of confidence that tell search and AI engines your content is trustworthy. %s Earn them honestly: be listed as an alternative to other tools, share coupons or giveaways on relevant sites, or contribute to blogs and communities in your niche. %s Avoid cheap, shady link services; they do more harm than good.%s", 'squirrly-seo' ), '<ul><li>', '</li><li>', '</li></ul>' ),
-					'protip'       => '',
-					'solution'     => esc_html__( "Find more blogs, forums, directories to add links there. Contribute to the respective community and they will appreciate it.", 'squirrly-seo' ),
-					'link'         => SQ_Classes_Helpers_Tools::getAdminUrl( 'sq_assistant', 'bulkseo' ),
-				),
 				'NoFollowLinks' => array(
 					'complete'     => false,
 					'title'        => esc_html__( "Links with noFollow?", 'squirrly-seo' ),
@@ -686,9 +675,6 @@ class SQ_Models_Audits {
 							break;
 
 						case 'TopTenSocials':
-						case 'MajesticInboundLinks':
-						case 'MajesticUniqueDomains':
-						case 'MozLinks':
 						case 'NoFollowLinks':
 						case 'TopTenAuthority':
 						case 'Authority':

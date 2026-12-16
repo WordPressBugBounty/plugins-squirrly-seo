@@ -66,6 +66,8 @@ if ( ! empty( $view->focuspages ) ) { ?>
 						<?php
 						$categories     = SQ_Classes_ObjController::getClass( 'SQ_Models_FocusPages' )->getCategories();
 						$keyword_labels = SQ_Classes_Helpers_Tools::getValue( 'slabel', array() );
+						//ignore filters for columns that no longer exist (old Backlinks / Page Authority links)
+						$keyword_labels = array_values( array_intersect( (array) $keyword_labels, array_keys( (array) $categories ) ) );
 
 						if ( ! empty( $categories ) ) {
 							foreach ( $categories as $name => $title ) {

@@ -32,7 +32,7 @@ class SQ_Models_Services_Noindex extends SQ_Models_Abstract_Seo {
 		}
 
 		//WooCommerce's Cart, Checkout and My Account stay noindex, as WooCommerce sets them (Squirrly replaces WooCommerce's robots tag)
-		if ( (int) $this->_post->sq->noindex == 1 || ( isset( $this->_post->ID ) && SQ_Classes_Helpers_Tools::isWooPrivatePage( $this->_post->ID ) ) ) {
+		if ( (int) $this->_post->sq->noindex == 1 || ( isset( $this->_post->ID ) && SQ_Classes_Helpers_Tools::isWooPrivatePage( $this->_post->ID ) )  || $this->isEmptyTerm() ) {
 			$robots[] = 'noindex';
 		} else {
 			$robots[] = 'index';
@@ -45,6 +45,31 @@ class SQ_Models_Services_Noindex extends SQ_Models_Abstract_Seo {
 		}
 
 		return $robots;
+	}
+
+	/**
+	 * A category, tag or custom taxonomy page with no published items (itself or in its subcategories): the same test the
+	 * term sitemaps use (hide_empty), so the robots tag and the sitemap agree. Off unless "Noindex Empty Categories and Tags" is on.
+	 *
+	 * @return bool
+	 */
+	public function isEmptyTerm() {
+		if ( ! SQ_Classes_Helpers_Tools::getOption( 'sq_noindex_empty_terms' ) ) {
+			return false;
+		}
+
+		if ( empty( $this->_post->term_id ) || empty( $this->_post->taxonomy ) || ! ( is_category() || is_tag() || is_tax() ) ) {
+			return false;
+		}
+
+		$found = get_terms( array(
+			'taxonomy'   => $this->_post->taxonomy,
+			'include'    => array( (int) $this->_post->term_id ),
+			'hide_empty' => true,
+			'fields'     => 'ids',
+		) );
+
+		return ( ! is_wp_error( $found ) && is_array( $found ) && empty( $found ) );
 	}
 
 	/**

@@ -12,8 +12,8 @@ class SQ_Controllers_SeoSettings extends SQ_Classes_FrontController {
 			$tab = preg_replace( "/[^a-zA-Z0-9]/", "", SQ_Classes_Helpers_Tools::getValue( 'tab', 'rules' ) );
 		}
 
-		//webmaster need Cloud Connection
-		if ( in_array( $tab, array( 'webmaster', 'login', 'register' ) ) ) {
+		//Connect Tools opens without an account (only its Google sign-in part asks for the Cloud, see the view); login/register need it
+		if ( in_array( $tab, array( 'login', 'register' ) ) ) {
 
 			if ( SQ_Classes_Helpers_Tools::getOption( 'sq_api' ) == '' ) {
 				$this->show_view( 'Errors/Connect' );

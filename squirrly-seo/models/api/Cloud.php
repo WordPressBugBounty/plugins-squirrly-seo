@@ -144,6 +144,18 @@ class SQ_Models_Api_Cloud {
 			return new WP_Error( 'sq_forbidden', __( "You don't have permission to edit this page.", 'squirrly-seo' ) );
 		}
 
+		//the Cloud lists a page under its keyword from the page row it got on save: send that row first and wait for it, so a page never saved after connecting still shows with its address
+		$wp_post = get_post( (int) $post->ID );
+		if ( $wp_post && get_permalink( $wp_post ) ) {
+			SQ_Classes_RemoteController::savePost( array(
+				'status'    => $wp_post->post_status,
+				'permalink' => get_permalink( $wp_post ),
+				'author'    => $wp_post->post_author,
+				'post_id'   => (int) $wp_post->ID,
+				'referer'   => 'edit',
+			), true );
+		}
+
 		$response = SQ_Classes_RemoteController::addSLABriefcase( array( 'post_id' => (int) $post->ID, 'keyword' => $keyword ) );
 
 		//already assigned is fine, the main flag below still applies

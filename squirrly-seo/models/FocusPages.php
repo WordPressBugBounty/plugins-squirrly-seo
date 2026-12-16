@@ -21,6 +21,7 @@ class SQ_Models_FocusPages {
 
 	public function init() {
 
+		//Page Authority and Backlinks were read from Moz and Majestic, which no longer return data, so it is left out; Page Authority read Moz only (value on 0.5% of audits), also left out
 		$this->_task_categories = array(
 			'indexability' => esc_html__( "Visibility", 'squirrly-seo' ),
 			'keyword'      => esc_html__( "Keyword", 'squirrly-seo' ),
@@ -32,9 +33,7 @@ class SQ_Models_FocusPages {
 			'image'        => esc_html__( "SEO Image", 'squirrly-seo' ),
 			'traffic'      => esc_html__( "Traffic Health", 'squirrly-seo' ),
 			'audit'        => esc_html__( "Platform Health", 'squirrly-seo' ),
-			'authority'    => esc_html__( "Page Authority", 'squirrly-seo' ),
 			'social'       => esc_html__( "Social Signals", 'squirrly-seo' ),
-			'backlinks'    => esc_html__( "Backlinks", 'squirrly-seo' ),
 			'innerlinks'   => esc_html__( "Inner Links", 'squirrly-seo' ),
 			'nofollow'     => esc_html__( "Outbound Links", 'squirrly-seo' ),
 			'accuracy'     => esc_html__( "Accuracy", 'squirrly-seo' ),

@@ -197,6 +197,7 @@ if ( $view->focuspage->id <> '' ) {
 		<?php if ( ! empty( $categories ) ) {
 			$all_categories = SQ_Classes_ObjController::getClass( 'SQ_Models_FocusPages' )->getCategories();
 			$keyword_labels = SQ_Classes_Helpers_Tools::getValue( 'slabel', array() );
+			$keyword_labels = array_values( array_intersect( (array) $keyword_labels, array_keys( (array) $all_categories ) ) );
 			foreach ( $categories as $name => $category ) {
 
 				$class = '';

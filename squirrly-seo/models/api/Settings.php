@@ -72,6 +72,7 @@ class SQ_Models_Api_Settings {
 			'sq_auto_indexnow'           => 'bool',
 			'sq_attachment_redirect'     => 'bool',
 			'sq_term_noindex_empty'      => 'bool',
+			'sq_noindex_empty_terms'     => 'bool',
 
 			//AI / AEO / GEO
 			'sq_auto_llms'               => 'bool',

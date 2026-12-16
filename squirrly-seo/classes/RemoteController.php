@@ -1773,7 +1773,7 @@ class SQ_Classes_RemoteController
      * @param  array $args
      * @return bool|WP_Error
      */
-    public static function savePost($args = array())
+    public static function savePost($args = array(), $wait = false)
     {
         self::$apimethod = 'post'; //call method
 
@@ -1782,7 +1782,7 @@ class SQ_Classes_RemoteController
 
         //fire-and-forget: the response is not used by any caller (post save, trash, etc.)
         //so send it non-blocking to avoid delaying the post save while waiting for the API
-        $json = json_decode(self::apiCall('api/posts/update', $args, ['timeout' => 5, 'blocking' => false]));
+        $json = json_decode(self::apiCall('api/posts/update', $args, $wait ? ['timeout' => 10] : ['timeout' => 5, 'blocking' => false]));
 
         if (isset($json->error) && $json->error <> '') {
             return (new WP_Error('api_error', $json->error));

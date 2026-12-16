@@ -82,11 +82,7 @@ class SQ_Controllers_Menu extends SQ_Classes_FrontController {
 				if ( get_transient( 'sq_activate' ) == 1 ) {
 					// Delete the redirect transient
 					delete_transient( 'sq_activate' );
-
-					if ( SQ_Classes_Helpers_Tools::getOption( 'sq_api' ) == '' ) {
-						wp_redirect( SQ_Classes_Helpers_Tools::getAdminUrl( 'sq_dashboard' ) );
-						die();
-					}
+					//no redirect to the connect screen: the Cloud connection is asked for only when a feature that needs it is opened
 				}
 
 

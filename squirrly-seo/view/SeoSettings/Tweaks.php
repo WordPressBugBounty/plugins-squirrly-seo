@@ -335,6 +335,16 @@ if ( ! isset( $view ) ) {
                                                     </div>
                                                 </div>
                                             </div>
+                                            <div class="col-12 row m-0 p-0 my-5 sq_advanced">
+                                                <div class="checker col-12 row m-0 p-0">
+                                                    <div class="col-12 m-0 p-0 sq-switch sq-switch-sm">
+                                                        <input type="hidden" name="sq_noindex_empty_terms" value="0"/>
+                                                        <input type="checkbox" id="sq_noindex_empty_terms" name="sq_noindex_empty_terms" class="sq-switch" <?php echo( ( SQ_Classes_Helpers_Tools::getOption( 'sq_noindex_empty_terms' ) ) ? 'checked="checked"' : '' ); ?> value="1"/>
+                                                        <label for="sq_noindex_empty_terms" class="ml-1"><?php echo esc_html__( "Noindex Empty Categories and Tags", 'squirrly-seo' ); ?></label>
+                                                        <div class="small text-black-50 ml-5"><?php echo esc_html__( "Categories, tags and product categories with no published items get noindex, follow. They return to index when you add an item.", 'squirrly-seo' ); ?></div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                             <div class="col-12 row m-0 p-0 my-5">
                                                 <div class="checker col-12 row m-0 p-0">
                                                     <div class="col-12 m-0 p-0 sq-switch sq-switch-sm">
