@@ -4,7 +4,7 @@ Donate link: https://plugin.squirrly.co/squirrly-seo-pricing/
 Tags: SEO, AEO, GEO, schema, sitemap
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 14.2.17
+Stable tag: 14.2.18
 Requires PHP: 7.0
 License: GPLv2 or later
 
@@ -135,6 +135,9 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 7. Squirrly SEO - SEO Briefcase
 
 == Changelog ==
+= 14.2.18 =
+* Security: Security update.
+
 = 14.2.17 =
 * New: "Noindex Empty Categories and Tags" (Technical SEO > Tweaks & Sitemaps) puts noindex,follow on categories, tags and product categories with no published items. It is on in the Recommended and Expert modes.
 * Update: Removed the Moz Backlinks check from the GEO Audit, along with the Moz and Majestic cards in All Features.

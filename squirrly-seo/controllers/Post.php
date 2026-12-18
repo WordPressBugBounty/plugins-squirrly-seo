@@ -372,6 +372,13 @@ class SQ_Controllers_Post extends SQ_Classes_FrontController {
 			$post_id = (int) SQ_Classes_Helpers_Tools::getValue( 'post_id' );
 			$referer = SQ_Classes_Helpers_Tools::getValue( 'referer' );
 
+			//the Live Assistant saves the post it is editing: a user may not save, send or tag another user's post
+			if ( $post_id > 0 && ! SQ_Classes_Helpers_Tools::userCan( 'edit_post', $post_id ) ) {
+				$response['error'] = SQ_Classes_Error::showNotices( esc_html__( "You do not have permission to perform this action", 'squirrly-seo' ), 'error' );
+				echo wp_json_encode( $response );
+				exit();
+			}
+
 			if ( $post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->getCurrentSnippet( $post_id ) ) {
 
 				if ( wp_is_post_autosave( $post->ID ) == '' && get_post_status( $post->ID ) <> 'auto-draft' && get_post_status( $post->ID ) <> 'inherit' ) {
@@ -622,6 +629,13 @@ class SQ_Controllers_Post extends SQ_Classes_FrontController {
 					'keyword' => SQ_Classes_Helpers_Tools::getValue( 'keyword' ),
 				);
 
+				//a keyword is attached to the post the user is editing, not to another user's post
+				if ( (int) $args['post_id'] > 0 && ! SQ_Classes_Helpers_Tools::userCan( 'edit_post', (int) $args['post_id'] ) ) {
+					$response['error'] = SQ_Classes_Error::showNotices( esc_html__( "You do not have permission to perform this action", 'squirrly-seo' ), 'error' );
+					echo wp_json_encode( $response );
+					exit();
+				}
+
 				$response = SQ_Classes_RemoteController::addSLABriefcase( $args );
 				if ( is_wp_error( $response ) ) {
 					echo wp_json_encode( array( 'error' => $response->get_error_message() ) );
@@ -666,6 +680,13 @@ class SQ_Controllers_Post extends SQ_Classes_FrontController {
 					'post_id'       => (int)SQ_Classes_Helpers_Tools::getValue( 'post_id' ),
 					'optimizations' => SQ_Classes_Helpers_Tools::getValue( 'optimizations' ),
 				);
+
+				//the keywords of a post can only be changed by a user who can edit that post (a Contributor could clear the keywords of any post)
+				if ( $args['post_id'] <= 0 || ! SQ_Classes_Helpers_Tools::userCan( 'edit_post', $args['post_id'] ) ) {
+					$response['error'] = SQ_Classes_Error::showNotices( esc_html__( "You do not have permission to perform this action", 'squirrly-seo' ), 'error' );
+					echo wp_json_encode( $response );
+					exit();
+				}
 
 				//remove the predefined keywords
 				delete_post_meta( $args['post_id'], '_sq_keywords' );
