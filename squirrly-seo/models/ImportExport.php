@@ -1878,7 +1878,7 @@ class SQ_Models_ImportExport {
 			}
 		} else {
 			foreach ( preg_split( '/\r\n|\r|\n/', $raw ) as $line ) {
-				$cells      = str_getcsv( $line, ( strpos( $line, ';' ) !== false ? ';' : ',' ) );
+				$cells      = str_getcsv( $line, ( strpos( $line, ';' ) !== false ? ';' : ',' ), '"', '\\' );
 				$keywords[] = ( isset( $cells[0] ) ? $cells[0] : '' );
 			}
 		}

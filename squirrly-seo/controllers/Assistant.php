@@ -205,6 +205,13 @@ class SQ_Controllers_Assistant extends SQ_Classes_FrontController {
 				$taxonomy  = SQ_Classes_Helpers_Tools::getValue( 'taxonomy', '' );
 				$post_type = SQ_Classes_Helpers_Tools::getValue( 'post_type', '' );
 
+				//the row shows the post's title and text: only for a user who can edit that post
+				if ( $post_id > 0 && ! SQ_Classes_ObjController::getClass( 'SQ_Models_Api_Seo' )->canEdit( $post_id ) ) {
+					$response['error'] = SQ_Classes_Error::showNotices( esc_html__( "You do not have permission to perform this action", 'squirrly-seo' ), 'error' );
+					echo wp_json_encode( $response );
+					exit();
+				}
+
 				//Set the Labels and Categories
 				SQ_Classes_ObjController::getClass( 'SQ_Models_BulkSeo' )->init();
 				if ( $post = SQ_Classes_ObjController::getClass( 'SQ_Models_Snippet' )->getCurrentSnippet( $post_id, $term_id, $taxonomy, $post_type ) ) {

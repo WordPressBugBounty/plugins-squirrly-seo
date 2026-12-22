@@ -262,7 +262,8 @@ class SQ_Controllers_Snippet extends SQ_Classes_FrontController {
 					$json['error'] = sprintf( esc_html__( "Could not save the snippet. Please check the database table %s integrity.", 'squirrly-seo' ), '<strong>' . $wpdb->prefix . _SQ_DB_ . '</strong>' );
 				}
 
-				if ( $this->post = $this->model->getCurrentSnippet( $post_id, $term_id, $taxonomy, $post_type ) ) {
+				//the snippet shows the post's title and text: only for a user who can edit that post
+				if ( ( $post_id <= 0 || SQ_Classes_ObjController::getClass( 'SQ_Models_Api_Seo' )->canEdit( $post_id ) ) && $this->post = $this->model->getCurrentSnippet( $post_id, $term_id, $taxonomy, $post_type ) ) {
 					$json['html'] = $this->get_view( 'Snippet/Snippet' );
 				}
 
@@ -281,6 +282,13 @@ class SQ_Controllers_Snippet extends SQ_Classes_FrontController {
 				$term_id   = (int) SQ_Classes_Helpers_Tools::getValue( 'term_id', 0 );
 				$taxonomy  = SQ_Classes_Helpers_Tools::getValue( 'taxonomy', 'category' );
 				$post_type = SQ_Classes_Helpers_Tools::getValue( 'post_type', 'post' );
+
+				//the snippet shows the post's title and text: only for a user who can edit that post
+				if ( $post_id > 0 && ! SQ_Classes_ObjController::getClass( 'SQ_Models_Api_Seo' )->canEdit( $post_id ) ) {
+					$json['error'] = esc_html__( "You do not have permission to perform this action", 'squirrly-seo' );
+					echo wp_json_encode( $json );
+					exit();
+				}
 
 				if ( $this->post = $this->model->getCurrentSnippet( $post_id, $term_id, $taxonomy, $post_type ) ) {
 					$json['html'] = $this->get_view( 'Snippet/Snippet' );

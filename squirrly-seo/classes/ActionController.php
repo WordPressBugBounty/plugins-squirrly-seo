@@ -352,6 +352,20 @@ class SQ_Classes_ActionController extends SQ_Classes_FrontController {
 				'active'  => '1',
 			),
 			array(
+				'name'    => 'SQ_Controllers_GoogleIndexing',
+				'actions' => array(
+					'action' => array(
+						'sq_googleindexing_key',
+						'sq_googleindexing_settings',
+						'sq_googleindexing_check',
+						'sq_googleindexing_submit',
+						'sq_googleindexing_clear',
+						'sq_googleindexing_remove',
+					),
+				),
+				'active'  => '1',
+			),
+			array(
 				'name'    => 'SQ_Controllers_Indexnow',
 				'actions' => array(
 					'action' => array(

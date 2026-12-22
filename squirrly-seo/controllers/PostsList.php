@@ -250,7 +250,7 @@ class SQ_Controllers_PostsList extends SQ_Classes_FrontController {
 					return;
 				}
 
-				if ( isset( $_POST['post_ID'] ) && ( $post_id = (int) $_POST['post_ID'] ) && isset( $_POST['_status'] ) && $_POST['_status'] == 'publish' ) {
+				if ( isset( $_POST['post_ID'] ) && ( $post_id = (int) $_POST['post_ID'] ) && SQ_Classes_Helpers_Tools::userCan( 'edit_post', $post_id ) && isset( $_POST['_status'] ) && $_POST['_status'] == 'publish' ) {
 
 					// Don't bother if it hasn't changed.
 					$sq_hash  = md5( $post_id );

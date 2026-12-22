@@ -147,6 +147,11 @@ class SQ_Classes_FrontController {
 		add_action( 'sq_indexnow_retry', function( $urls, $attempt = 1 ) {
 			SQ_Classes_ObjController::getClass( 'SQ_Models_Indexnow' )->retry( $urls, $attempt );
 		}, 10, 2 );
+
+		//the rest of a long Google Indexing API list, or a retry after a temporary Google error
+		add_action( 'sq_google_indexing_retry', function( $urls, $action = 'update', $attempt = 1, $manual = false ) {
+			SQ_Classes_ObjController::getClass( 'SQ_Models_GoogleIndexing' )->retry( $urls, $action, $attempt, $manual );
+		}, 10, 4 );
 	}
 
 	public function runAdmin() {
@@ -178,6 +183,17 @@ class SQ_Classes_FrontController {
 			} else {
 				add_action( 'rest_api_init', function () {
 					SQ_Classes_ObjController::getClass( 'SQ_Controllers_Indexnow' );
+				} );
+			}
+		}
+
+		//Google Indexing API (the site owner's own key): same contexts as Auto-Indexing. Only loaded when post types are selected.
+		if ( SQ_Classes_Helpers_Tools::getOption( 'google_indexing_post_type' ) ) {
+			if ( ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) || ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
+				SQ_Classes_ObjController::getClass( 'SQ_Controllers_GoogleIndexing' );
+			} else {
+				add_action( 'rest_api_init', function () {
+					SQ_Classes_ObjController::getClass( 'SQ_Controllers_GoogleIndexing' );
 				} );
 			}
 		}

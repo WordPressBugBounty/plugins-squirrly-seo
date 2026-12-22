@@ -4,7 +4,7 @@ Donate link: https://plugin.squirrly.co/squirrly-seo-pricing/
 Tags: SEO, AEO, GEO, schema, sitemap
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 14.2.18
+Stable tag: 14.2.19
 Requires PHP: 7.0
 License: GPLv2 or later
 
@@ -27,7 +27,7 @@ Search is splitting in two. People still type into Google, but more and more the
 * GEO/AEO Audit - scores how ready each page is to be cited by AI: a direct-answer block near the top, question-style headings, lists and tables, content depth, freshness, and structured data that matches the page.
 * AI crawler rules - add rules for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended and other AI bots in your robots.txt settings.
 * llms.txt and llms-full.txt - generate, upload and serve the emerging llms.txt standard so generative engines understand your best content.
-* LLM Indexing - push new and updated URLs through IndexNow to Bing, Yandex, Seznam, Naver, Yep and other engines right away. Google finds them through your sitemap.
+* LLM Indexing - push new and updated URLs through IndexNow to Bing, Yandex, Seznam, Naver, Yep and other engines right away. Google finds them through your sitemap, and Google Indexing sends your Job Posting pages to Google with your own key.
 * Schema / structured data - Article, Product, Recipe, Organization, breadcrumbs and more, in the JSON-LD format search engines read.
 * Inner Links and Link Opportunities - build topical authority by linking the right pages for the right keywords.
 
@@ -135,7 +135,17 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 7. Squirrly SEO - SEO Briefcase
 
 == Changelog ==
+= 14.2.19 =
+* Security: Security update.
+* Update: The Google Indexing API screen is now called Google Indexing, and it starts with posts and pages selected. It sends nothing until you add your key, and then only Job Posting pages.
+* Fix: Google Indexing keeps the rest of a list and sends it later when Google asks to wait.
+* Fix: Google Indexing sends a draft you publish with Quick Edit.
+* Fix: Get status says how many URLs were checked, and Remove key also clears the saved access.
+* Fix: Deleting the plugin on a multisite removes the Google key from every site.
+* Fix: No PHP 8.4 and 8.5 notices when you import an old Briefcase file or connect an AI assistant.
+
 = 14.2.18 =
+* New: Send your Job Posting pages to Google with the Indexing API, using your own Google service account key (LLM Indexing > Google).
 * Security: Security update.
 
 = 14.2.17 =

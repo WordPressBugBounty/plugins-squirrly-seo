@@ -688,6 +688,11 @@ class SQ_Models_Menu {
 				'capability' => 'sq_manage_snippet',
 				'icon'       => 'fa-solid fa-upload',
 			),
+			'sq_indexnow/google'   => array(
+				'title'      => esc_html__( "Google Indexing", 'squirrly-seo' ),
+				'capability' => 'sq_manage_settings',
+				'icon'       => 'fasq-brands fa-google',
+			),
 			'sq_indexnow/settings' => array(
 				'title'      => esc_html__( "Settings", 'squirrly-seo' ),
 				'capability' => 'sq_manage_settings',

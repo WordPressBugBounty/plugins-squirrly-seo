@@ -970,7 +970,7 @@ class SQ_Classes_Helpers_Sanitize {
 		}
 
 		if ( $account <> '' && strpos( $account, '//' ) !== false ) {
-			$account = parse_url( $account, PHP_URL_PATH );
+			$account = (string) parse_url( $account, PHP_URL_PATH );
 			if ( $account <> '' ) {
 				$account = str_replace( '/', '', $account );
 			}

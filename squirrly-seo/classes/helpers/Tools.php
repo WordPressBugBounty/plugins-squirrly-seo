@@ -318,6 +318,8 @@ class SQ_Classes_Helpers_Tools
             'sq_auto_indexnow' => true,
             'indexnow_key' => false,
             'indexnow_post_type' => array('post'),
+            'google_indexing_post_type' => array('post','page'), //nothing is sent without a key, and only Job Posting pages unless google_indexing_any is on
+            'google_indexing_any' => 0,
 			'indexnow_endpoints' => array(),
 
             //Sitemap

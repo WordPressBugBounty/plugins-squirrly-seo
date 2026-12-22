@@ -370,7 +370,9 @@ class SQ_Classes_McpOauthController {
 			}
 
 			$property = new ReflectionProperty( $server, 'component_registry' );
-			$property->setAccessible( true );
+			if ( PHP_VERSION_ID < 80100 ) {
+				$property->setAccessible( true ); //not needed from PHP 8.1, deprecated in 8.5
+			}
 			$registry = $property->getValue( $server );
 
 			if ( is_object( $registry ) && method_exists( $registry, 'register_tools' ) ) {

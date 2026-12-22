@@ -100,6 +100,11 @@ class SQ_Controllers_Menu extends SQ_Classes_FrontController {
 			SQ_Classes_ObjController::getClass( 'SQ_Controllers_Indexnow' );
 		}
 
+		//Load the Google Indexing API submissions (posts list actions, auto submit from the editor)
+		if ( SQ_Classes_Helpers_Tools::getOption( 'google_indexing_post_type' ) ) {
+			SQ_Classes_ObjController::getClass( 'SQ_Controllers_GoogleIndexing' );
+		}
+
 		//Hook the post save action
 		SQ_Classes_ObjController::getClass( 'SQ_Controllers_Post' )->hookPost();
 

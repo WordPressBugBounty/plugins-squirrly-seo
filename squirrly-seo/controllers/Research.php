@@ -587,6 +587,13 @@ class SQ_Controllers_Research extends SQ_Classes_FrontController {
 				$post_id = (int) SQ_Classes_Helpers_Tools::getValue( 'post_id', 0 );
 				$keyword = (string) SQ_Classes_Helpers_Tools::getValue( 'keyword', '' );
 
+				//the main keyword of a post can only be changed by a user who can edit that post
+				if ( $post_id > 0 && ! SQ_Classes_Helpers_Tools::userCan( 'edit_post', $post_id ) ) {
+					$response['error'] = SQ_Classes_Error::showNotices( esc_html__( "You do not have permission to perform this action", 'squirrly-seo' ), 'error' );
+					echo wp_json_encode( $response );
+					exit();
+				}
+
 				if ( $post_id > 0 && $keyword <> '' ) {
 					$args = array();
 

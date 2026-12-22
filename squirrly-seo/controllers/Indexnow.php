@@ -40,6 +40,12 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
         add_filter( 'admin_init', array($this, 'postRowAction'));
     }
 
+    /**
+     * Google tab: the screen is view/Indexnow/Google.php, the actions are in SQ_Controllers_GoogleIndexing
+     */
+    public function google() {
+    }
+
     function init()
     {
         $tab = preg_replace("/[^a-zA-Z0-9]/", "", SQ_Classes_Helpers_Tools::getValue('tab', 'submit'));
@@ -114,6 +120,17 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
 	            $urls = array_map( 'urldecode', $urls);
 	            $urls = array_unique( $urls );
                 $urls = array_values( $urls );
+
+                //an Author or Contributor can only send the pages they can edit
+                if ( $urls && ! SQ_Classes_Helpers_Tools::userCan('sq_manage_snippets') ) {
+                    foreach ( $urls as $url ) {
+                        $url_post_id = url_to_postid( $url );
+                        if ( ! $url_post_id || ! SQ_Classes_Helpers_Tools::userCan('edit_post', $url_post_id) ) {
+                            SQ_Classes_Error::setError(esc_html__("You do not have permission to perform this action", 'squirrly-seo'));
+                            return;
+                        }
+                    }
+                }
 
                 if ( ! $urls ) {
                     SQ_Classes_Error::setError(esc_html__("Invalid URLs provided. Please add valid URLs.", 'squirrly-seo'));
@@ -195,7 +212,13 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
 
         $urls = [];
         foreach ( $object_ids as $object_id ) {
-            $urls[] = get_permalink( $object_id );
+            if ( SQ_Classes_Helpers_Tools::userCan('edit_post', (int) $object_id) ) {
+                $urls[] = get_permalink( $object_id );
+            }
+        }
+
+        if ( empty( $urls ) ) {
+            return $redirect;
         }
 
         $this->submitUrl( $urls, true );
@@ -254,7 +277,7 @@ class SQ_Controllers_Indexnow extends SQ_Classes_FrontController
             return;
         }
 
-        if ( !SQ_Classes_Helpers_Tools::userCan('sq_manage_snippet') ) {
+        if ( !SQ_Classes_Helpers_Tools::userCan('sq_manage_snippet') || !SQ_Classes_Helpers_Tools::userCan('edit_post', $post_id) ) {
             return;
         }
 
