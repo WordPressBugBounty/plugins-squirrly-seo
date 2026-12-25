@@ -48,7 +48,10 @@ if ( ! isset( $view ) ) {
                         </button>
                     </div>
 
-					<?php if ( is_array( $view->labels ) && ! empty( $view->labels ) ) { ?>
+					<?php
+					//the order can be changed on the full list, not on search results
+					$sortable = SQ_Classes_Helpers_Tools::userCan( 'sq_manage_settings' ) && ! SQ_Classes_Helpers_Tools::getValue( 'skeyword' );
+					if ( is_array( $view->labels ) && ! empty( $view->labels ) ) { ?>
                         <div class="row col-12 m-0 p-0 py-2">
                             <div class="col-6 p-0">
                                 <select name="sq_bulk_action" class="sq_bulk_action">
@@ -84,7 +87,7 @@ if ( ! isset( $view ) ) {
                                 <th style="width: 20px;"></th>
                             </tr>
                             </thead>
-                            <tbody>
+                            <tbody<?php echo( $sortable ? ' class="sq_labels_sortable"' : '' ) ?>>
 							<?php
 							foreach ( $view->labels as $key => $row ) {
 								if ( ! $row->id ) {
@@ -99,6 +102,9 @@ if ( ! isset( $view ) ) {
                                     </td>
 
                                     <td style="width: 50%;" class="text-left">
+										<?php if ( $sortable ) { ?>
+                                            <i class="sq_label_move fa-solid fa-grip-vertical text-black-50 mr-2" style="cursor: move" title="<?php echo esc_attr__( "Drag to change the order", 'squirrly-seo' ) ?>"></i>
+										<?php } ?>
 										<?php echo esc_html( $row->name ) ?>
                                     </td>
                                     <td style="width: 25%;">
@@ -266,6 +272,9 @@ if ( ! isset( $view ) ) {
                         <i class="fa-solid fa-exclamation-circle"></i> <?php echo esc_html__( "Tips and Tricks", 'squirrly-seo' ); ?>
                     </h5>
                     <ul class="mx-4">
+                        <li class="text-left">
+							<?php echo esc_html__( "To change the order of the Labels: drag a label up or down. Briefcase shows the labels in the same order.", 'squirrly-seo' ); ?>
+                        </li>
                         <li class="text-left">
 							<?php echo esc_html__( "To delete Labels in bulk: select the labels you want to delete, go to Bulk Actions, select Delete, and then click on Apply.", 'squirrly-seo' ); ?>
                         </li>

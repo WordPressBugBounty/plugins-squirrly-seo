@@ -1313,11 +1313,60 @@ class SQ_Classes_RemoteController
 		        add_filter('sq_total_records', function () use ($json) {return $json->data->results;});
 	        }
 
+	        if (isset($json->data->labels)) {
+		        $json->data->labels = self::orderLabels($json->data->labels);
+	        }
+	        if (isset($json->data->keywords) && is_array($json->data->keywords)) {
+		        foreach ($json->data->keywords as $row) {
+			        if (!empty($row->labels)) {
+				        $row->labels = self::orderLabels($row->labels);
+			        }
+		        }
+	        }
+
 	        return $json->data;
         }
 
         return false;
     }
+
+	/**
+	 * Sort the Briefcase labels in the order set on the Labels screen.
+	 * Labels without a saved position keep the Cloud order, after the others; "Keywords without labels" (id 0) keeps its place.
+	 *
+	 * @param array $labels rows with id, or lid on the keyword rows
+	 *
+	 * @return array
+	 */
+	public static function orderLabels($labels)
+	{
+		$order = array_flip(array_map('intval', (array)SQ_Classes_Helpers_Tools::getOption('sq_labels_order')));
+
+		if (empty($order) || !is_array($labels) || count($labels) < 2) {
+			return $labels;
+		}
+
+		$slots = $sorted = array();
+		foreach (array_values($labels) as $index => $label) {
+			$id = (int)(isset($label->lid) ? $label->lid : (isset($label->id) ? $label->id : 0));
+			if ($id > 0) {
+				$slots[] = $index;
+				//the index keeps the Cloud order for equal positions (PHP 7 sorting is not stable)
+				$sorted[] = array(isset($order[$id]) ? $order[$id] : PHP_INT_MAX, $index, $label);
+			}
+		}
+
+		usort($sorted, function ($a, $b) {
+			return $a[0] === $b[0] ? $a[1] - $b[1] : ($a[0] < $b[0] ? -1 : 1);
+		});
+
+		$labels = array_values($labels);
+		foreach ($slots as $position => $index) {
+			$labels[$index] = $sorted[$position][2];
+		}
+
+		return $labels;
+	}
 
 	public static function getBriefcaseLabels($args = array())
 	{
@@ -1337,7 +1386,7 @@ class SQ_Classes_RemoteController
 				add_filter('sq_total_records', function () use ($json) {return $json->message->total;});
 			}
 
-			return $json->data;
+			return self::orderLabels($json->data);
 		}
 
 		return false;

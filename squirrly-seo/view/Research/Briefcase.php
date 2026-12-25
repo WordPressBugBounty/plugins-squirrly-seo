@@ -113,7 +113,7 @@ if ( ! isset( $view ) ) {
                                             </div>
 											<?php if ( isset( $view->labels ) && ! empty( $view->labels ) ) { ?>
                                                 <div class="modal-footer">
-                                                    <button class="sq_bulk_submit btn-modal btn btn-primary"><?php echo esc_html__( "Save Labels", "squirrly-seo" ); ?></button>
+                                                    <button class="sq_bulk_submit btn-modal btn btn-primary" data-empty="<?php echo esc_attr__( "Select at least one label.", "squirrly-seo" ); ?>"><?php echo esc_html__( "Save Labels", "squirrly-seo" ); ?></button>
                                                 </div>
 											<?php } ?>
 

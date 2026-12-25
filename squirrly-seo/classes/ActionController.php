@@ -266,6 +266,7 @@ class SQ_Classes_ActionController extends SQ_Classes_FrontController {
 						'sq_ajax_briefcase_bulk_label',
 						'sq_ajax_briefcase_bulk_doserp',
 						'sq_ajax_labels_bulk_delete',
+						'sq_ajax_labels_order',
 					),
 				),
 				'active'  => '1',

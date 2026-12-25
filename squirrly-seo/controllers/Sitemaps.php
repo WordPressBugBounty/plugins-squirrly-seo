@@ -116,7 +116,7 @@ class SQ_Controllers_Sitemaps extends SQ_Classes_FrontController {
 				}
 
 				//first, validate the current path
-				if ( $this->validatePath( $parseurl['path'] ) ) {
+				if ( ! empty( $parseurl['path'] ) && $this->validatePath( $parseurl['path'] ) ) {
 
 					foreach ( $stemaplist as $request => $sitemap ) {
 						if ( isset( $sitemap[0] ) && $sitemap[1] && substr( $parseurl['path'], ( strrpos( $parseurl['path'], '/' ) + 1 ) ) == $sitemap[0] ) {

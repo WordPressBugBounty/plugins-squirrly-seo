@@ -169,6 +169,11 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 					return $homes;
 				}
 
+				//TranslatePress redirects a page excluded from translation to the main language
+				if ( $this->isExcludedFromTranslation( $post->url ) ) {
+					return $homes;
+				}
+
 				$xml               = array();
 				$xml['loc']        = $post->url;
 				$xml['lastmod']    = $this->lastModified( $post );
@@ -279,6 +284,11 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 							continue;
 						}
 
+						//TranslatePress redirects a page excluded from translation to the main language: not listed in the other languages
+						if ( $this->isExcludedFromTranslation( $post->url ) ) {
+							continue;
+						}
+
 						// If there are plugins translating the URL
 						$post->url = $this->getTranslatedUrl($post->url, $this->getLanguage());
 
@@ -326,6 +336,11 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 						continue;
 					}
 					if ( $this->excludeFromSitemap( $post ) ) {
+						continue;
+					}
+
+					//TranslatePress redirects a page excluded from translation to the main language: not listed in the other languages
+					if ( $this->isExcludedFromTranslation( $post->url ) ) {
 						continue;
 					}
 
@@ -382,6 +397,11 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 					}
 
 					if ( $this->excludeFromSitemap( $post ) ) {
+						continue;
+					}
+
+					//TranslatePress redirects a page excluded from translation to the main language
+					if ( $this->isExcludedFromTranslation( $post->url ) ) {
 						continue;
 					}
 
@@ -503,6 +523,11 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 						continue;
 					}
 
+					//TranslatePress redirects a page excluded from translation to the main language: not listed in the other languages
+					if ( $this->isExcludedFromTranslation( $post->url ) ) {
+						continue;
+					}
+
 					// If there are plugins translating the URL
 					$post->url = $this->getTranslatedUrl($post->url, $this->getLanguage());
 
@@ -557,6 +582,12 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 				$xml = array();
 
 				$xml['loc'] = get_author_posts_url( $author->ID, $author->user_nicename );
+
+				//TranslatePress redirects an archive excluded from translation to the main language
+				if ( $this->isExcludedFromTranslation( $xml['loc'] ) ) {
+					continue;
+				}
+
 				if ( isset( $author->lastmod ) && $author->lastmod <> '' ) {
 					$xml['lastmod'] = date( 'Y-m-d\TH:i:s+00:00', strtotime( $author->lastmod ) );
 				}
@@ -593,7 +624,14 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 							continue;
 						}
 
-						$xml = array( 'loc' => get_month_link( $archive->year, $archive->month ) );
+						$link = get_month_link( $archive->year, $archive->month );
+
+						//TranslatePress redirects an archive excluded from translation to the main language
+						if ( $this->isExcludedFromTranslation( $link ) ) {
+							continue;
+						}
+
+						$xml = array( 'loc' => $link );
 						if ( isset( $archive->lastmod ) && $archive->lastmod <> '' ) {
 							$xml['lastmod'] = date( 'Y-m-d\TH:i:s+00:00', strtotime( $archive->lastmod ) );
 						}
@@ -602,7 +640,7 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 
 						$array[] = $xml;
 					}
-				} elseif ( ! empty( $months ) && $link = get_post_type_archive_link( $post_type ) ) {
+				} elseif ( ! empty( $months ) && ( $link = get_post_type_archive_link( $post_type ) ) && ! $this->isExcludedFromTranslation( $link ) ) {
 					//a custom post type has one archive page; its last change is the newest month
 					$xml = array( 'loc' => $link );
 					if ( isset( $months[0]->lastmod ) && $months[0]->lastmod <> '' ) {
@@ -828,6 +866,45 @@ class SQ_Models_Sitemaps extends SQ_Models_Abstract_Seo {
 		}
 
 		return $url_converter->get_url_for_language( $lang_code, $url, '' );
+	}
+
+	/**
+	 * Is the page excluded from translation in TranslatePress (Advanced > Do not translate certain paths),
+	 * while the sitemap of another language is built? Uses TranslatePress's own path rules.
+	 *
+	 * @param string $url
+	 *
+	 * @return bool
+	 */
+	private function isExcludedFromTranslation( $url ) {
+
+		if ( ! class_exists( 'TRP_Translate_Press' ) || ! function_exists( 'trp_dntcp_get_paths' ) || ! function_exists( 'trp_test_current_slug' ) || ! function_exists( 'trp_return_exclude_include_url' ) ) {
+			return false;
+		}
+
+		$advanced = get_option( 'trp_advanced_settings', false );
+		$settings = get_option( 'trp_settings', false );
+		if ( empty( $advanced['translateable_content']['option'] ) || empty( $advanced['translateable_content']['paths'] ) || empty( $settings['default-language'] ) ) {
+			return false;
+		}
+
+		$converter = TRP_Translate_Press::get_trp_instance()->get_component( 'url_converter' );
+		$language  = $converter->get_lang_from_url_string( $converter->cur_page_url() );
+		if ( empty( $language ) || $language === $settings['default-language'] ) {
+			return false;
+		}
+
+		//the rules are written for the main-language address, without the site address in front
+		$slug = str_replace( untrailingslashit( $converter->get_abs_home() ), '', untrailingslashit( $converter->get_url_for_language( $settings['default-language'], $url, '' ) ) );
+		if ( isset( $settings['add-subdirectory-to-default-language'], $settings['url-slugs'][ $settings['default-language'] ] ) && $settings['add-subdirectory-to-default-language'] === 'yes' ) {
+			$slug = preg_replace( '#^/' . preg_quote( $settings['url-slugs'][ $settings['default-language'] ], '#' ) . '(/|$)#i', '/', $slug );
+		}
+
+		$slugs = array();
+		trp_test_current_slug( $slug, $slugs );
+		$match = (bool) trp_return_exclude_include_url( trp_dntcp_get_paths(), $slug, $slugs );
+
+		return $advanced['translateable_content']['option'] === 'include' ? ! $match : $match;
 	}
 
 	/**

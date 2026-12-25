@@ -170,6 +170,7 @@ class SQ_Controllers_Research extends SQ_Classes_FrontController {
 	}
 
 	public function labels() {
+		wp_enqueue_script( 'jquery-ui-sortable' );
 		SQ_Classes_ObjController::getClass( 'SQ_Classes_DisplayController' )->loadMedia( 'briefcase' );
 
 
@@ -185,7 +186,22 @@ class SQ_Controllers_Research extends SQ_Classes_FrontController {
 			);
 		}
 
-		$response = SQ_Classes_RemoteController::getBriefcaseLabels( $this->args );
+		if ( SQ_Classes_Helpers_Tools::getOption( 'sq_labels_order' ) && empty( $this->args['search'] ) ) {
+			//the saved order covers all the labels: get them all, then show the current page
+			$response = SQ_Classes_RemoteController::getBriefcaseLabels();
+			if ( is_array( $response ) ) {
+				$response = array_values( array_filter( $response, function ( $label ) {
+					return ! empty( $label->id );
+				} ) );
+				$total    = count( $response );
+				add_filter( 'sq_total_records', function () use ( $total ) {
+					return $total;
+				}, 99 );
+				$response = array_slice( $response, (int) $this->args['start'], (int) $this->args['limit'] );
+			}
+		} else {
+			$response = SQ_Classes_RemoteController::getBriefcaseLabels( $this->args );
+		}
 
 		//check for errors
 		if ( is_wp_error( $response ) ) {
@@ -893,15 +909,22 @@ class SQ_Controllers_Research extends SQ_Classes_FrontController {
 					$labels = join( ',', $labels );
 				}
 
-				if ( ! empty( $keywords ) ) {
+				if ( ! empty( $keywords ) && empty( $labels ) ) {
+					//an empty label list was accepted, sent to the Cloud as null and answered with Saved!
+					echo wp_json_encode( array( 'error' => esc_html__( "Select at least one label.", 'squirrly-seo' ) ) );
+				} elseif ( ! empty( $keywords ) ) {
 
 					$args = array();
 
 					$args['keywords'] = $keywords;
 					$args['labels']   = $labels;
-					SQ_Classes_RemoteController::saveBriefcaseKeywordsLabel( $args );
+					$saved            = SQ_Classes_RemoteController::saveBriefcaseKeywordsLabel( $args );
 
-					echo wp_json_encode( array( 'message' => esc_html__( "Saved!", 'squirrly-seo' ) ) );
+					if ( is_wp_error( $saved ) ) {
+						echo wp_json_encode( array( 'error' => esc_html__( "The labels could not be saved. Please try again.", 'squirrly-seo' ) ) );
+					} else {
+						echo wp_json_encode( array( 'message' => esc_html__( "Saved!", 'squirrly-seo' ) ) );
+					}
 				} else {
 					echo wp_json_encode( array( 'error' => esc_html__( "Invalid Keyword!", 'squirrly-seo' ) ) );
 				}
@@ -927,6 +950,41 @@ class SQ_Controllers_Research extends SQ_Classes_FrontController {
 					echo wp_json_encode( array( 'message' => esc_html__( "The keywords are added to SERP Check!", 'squirrly-seo' ) ) );
 				} else {
 					echo wp_json_encode( array( 'error' => esc_html__( "Invalid Keyword!", 'squirrly-seo' ) ) );
+				}
+				exit();
+			case 'sq_ajax_labels_order':
+
+				SQ_Classes_Helpers_Tools::setHeader( 'json' );
+
+				if ( ! SQ_Classes_Helpers_Tools::userCan( 'sq_manage_settings' ) ) {
+					$response['error'] = SQ_Classes_Error::showNotices( esc_html__( "You do not have permission to perform this action", 'squirrly-seo' ), 'error' );
+					echo wp_json_encode( $response );
+					exit();
+				}
+
+				$ids    = array_values( array_unique( array_filter( array_map( 'intval', (array) SQ_Classes_Helpers_Tools::getValue( 'inputs', array() ) ) ) ) );
+				$labels = SQ_Classes_RemoteController::getBriefcaseLabels();
+
+				if ( ! empty( $ids ) && is_array( $labels ) ) {
+					//the screen sends the labels of one page: put them in the places that page has in the full list
+					$all = array();
+					foreach ( $labels as $label ) {
+						if ( ! empty( $label->id ) ) {
+							$all[] = (int) $label->id;
+						}
+					}
+					$ids   = array_values( array_intersect( $ids, $all ) );
+					$moved = 0;
+					foreach ( $all as $position => $id ) {
+						if ( in_array( $id, $ids, true ) ) {
+							$all[ $position ] = $ids[ $moved ++ ];
+						}
+					}
+					SQ_Classes_Helpers_Tools::saveOptions( 'sq_labels_order', $all );
+
+					echo wp_json_encode( array( 'message' => esc_html__( "Saved!", 'squirrly-seo' ) ) );
+				} else {
+					echo wp_json_encode( array( 'error' => esc_html__( "Can't load data!", 'squirrly-seo' ) ) );
 				}
 				exit();
 			case 'sq_ajax_labels_bulk_delete':

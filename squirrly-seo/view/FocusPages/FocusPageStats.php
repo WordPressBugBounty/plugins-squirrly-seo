@@ -59,48 +59,68 @@ if ( ! isset( $view ) ) {
 					}
 				}
 
+				//each line compares the first and the last measurement of the period: show their dates
+				$measured = function ( $series ) {
+					$dates = array_keys( array_filter( (array) $series, function ( $value ) {
+						return $value !== null && $value !== false && $value !== '';
+					} ) );
+					$times = array_filter( array_map( 'strtotime', array_map( 'strval', $dates ) ) );
+					if ( count( $times ) < 2 || min( $times ) == max( $times ) ) {
+						return '';
+					}
+					return ' <span class="text-black-50 font-weight-normal text-nowrap">(' . esc_html( date_i18n( 'j M Y', min( $times ) ) . ' - ' . date_i18n( 'j M Y', max( $times ) ) ) . ')</span>';
+				};
+				$series_of = function ( $name, $keyword = null ) use ( $stats ) {
+					$series = isset( $stats->$name ) ? (array) $stats->$name : array();
+					if ( $keyword !== null ) {
+						$series = isset( $series[ $keyword ] ) ? (array) $series[ $keyword ] : array();
+					}
+
+					return $series;
+				};
+
 				if ( ! empty( $stats_progress ) ) {
 					foreach ( $stats_progress as $name => $value ) {
 						switch ( $name ) {
 							case 'ranking':
 								if ( ! empty( $value ) ) {
 									foreach ( $value as $keyword => $increase ) {
-										$progress[] = sprintf( esc_html__( "Rank increased %s positions for the keyword: %s", 'squirrly-seo' ), '<strong>' . $increase . '</strong>', '<strong>' . $keyword . '</strong>' );
+										$progress[] = sprintf( esc_html__( "Rank increased %s positions for the keyword: %s", 'squirrly-seo' ), '<strong>' . $increase . '</strong>', '<strong>' . $keyword . '</strong>' ) . $measured( $series_of( 'serp', $keyword ) );
 									}
 								}
 								break;
 							case 'time':
 								if ( $value && $value > 60 ) {
-									$progress[] = sprintf( esc_html__( "Time on Page increased with %s minutes", 'squirrly-seo' ), '<strong>' . number_format( ( $value / 60 ) ) . '</strong>' );
+									$progress[] = sprintf( esc_html__( "Time on Page increased with %s minutes", 'squirrly-seo' ), '<strong>' . number_format( ( $value / 60 ) ) . '</strong>' ) . $measured( $series_of( 'page_time' ) );
 								}
 								break;
 							case 'traffic':
 								if ( $value ) {
-									$progress[] = sprintf( esc_html__( "Page Traffic increased with %s visits", 'squirrly-seo' ), '<strong>' . $value . '</strong>' );
+									$progress[] = sprintf( esc_html__( "Page Traffic increased with %s visits", 'squirrly-seo' ), '<strong>' . $value . '</strong>' ) . $measured( $series_of( 'page_views' ) );
 								}
 								break;
 							case 'clicks':
 								if ( $value ) {
 									foreach ( $value as $keyword => $increase ) {
-										$progress[] = sprintf( esc_html__( "Organic Clicks increased with %s for the keyword: %s", 'squirrly-seo' ), '<strong>' . $increase . '</strong>', '<br /><strong>' . $keyword . '</strong>' );
+										$progress[] = sprintf( esc_html__( "Organic Clicks increased with %s for the keyword: %s", 'squirrly-seo' ), '<strong>' . $increase . '</strong>', '<br /><strong>' . $keyword . '</strong>' ) . $measured( $series_of( 'gsc_clicks', $keyword ) );
 									}
 								}
 								break;
 							case 'authority':
 								if ( $value ) {
-									$progress[] = sprintf( esc_html__( "Page Authority increased with %s", 'squirrly-seo' ), '<strong>' . $value . '</strong>' );
+									$progress[] = sprintf( esc_html__( "Page Authority increased with %s", 'squirrly-seo' ), '<strong>' . $value . '</strong>' ) . $measured( $series_of( 'moz_page_rank' ) );
 								}
 								break;
 							case 'social':
 								if ( $value ) {
-									$progress[] = sprintf( esc_html__( "You got %s Social Shares", 'squirrly-seo' ), '<strong>' . $value . '</strong>' );
+									$progress[] = sprintf( esc_html__( "You got %s Social Shares", 'squirrly-seo' ), '<strong>' . $value . '</strong>' ) . $measured( $series_of( 'shares' ) );
 								}
 								break;
 							case 'seo':
 								if ( $value ) {
 									foreach ( $value as $seo => $time ) {
 										if ( $seo == 'loading_time' && $time ) {
-											$progress[] = sprintf( esc_html__( "Page loads with %ss faster", 'squirrly-seo' ), '<strong>' . $time . '</strong>' );
+											$progress[] = sprintf( esc_html__( "Page loads with %ss faster", 'squirrly-seo' ), '<strong>' . $time . '</strong>' ) . $measured( $series_of( 'score' ) );
 										}
 									}
 								}

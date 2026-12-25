@@ -243,7 +243,7 @@ class SQ_Core_BlockFeatures extends SQ_Classes_BlockController {
 			), //Chances of Ranking
 			array(
 				'title'       => "Google Search & Competition",
-				'description' => "Keyword Research uses third-party services like <strong>Google Search API</strong> to get live research data for each keyword. The research algorithm processes <strong>more than 100 processes</strong> for each keyword you selected.",
+				'description' => "Keyword Research checks the <strong>Google Search results</strong> for each keyword you select and shows how strong the <strong>competition</strong> is, next to its search volume.",
 				'category'    => "Keywords Features",
 				'mainfeature' => false,
 				'option'      => false,

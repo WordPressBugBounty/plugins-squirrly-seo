@@ -171,6 +171,8 @@ class SQ_Classes_Helpers_Tools
             'sq_laterload' => 0,
             'sq_audit_email' => '',
             'sq_posts_per_page' => get_option( 'posts_per_page' ),
+            //the Briefcase label ids in the order set on the Labels screen
+            'sq_labels_order' => array(),
 
             //SEO Journey
             'sq_seojourney' => 0,

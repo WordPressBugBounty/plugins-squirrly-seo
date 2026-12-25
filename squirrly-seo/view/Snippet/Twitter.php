@@ -215,7 +215,9 @@ $codes   = json_decode( wp_json_encode( SQ_Classes_Helpers_Tools::getOption( 'co
 									if ( defined( 'WP_CONTENT_DIR' ) && $imagepath = str_replace( content_url(), WP_CONTENT_DIR, $view->post->sq->tw_media ) ) {
 
 										if ( file_exists( $imagepath ) ) {
-											list( $width, $height ) = @getimagesize( $imagepath );
+											//false for a file that is not a readable image
+											$size  = @getimagesize( $imagepath );
+											$width = $size ? $size[0] : 0;
 
 											if ( (int) $width > 0 && (int) $width < 500 ) { ?>
                                                 <div class="sq-col-12">

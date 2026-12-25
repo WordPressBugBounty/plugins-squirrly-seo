@@ -45,6 +45,33 @@ class SQ_Models_Compatibility {
 			if ( SQ_Classes_Helpers_Tools::isPluginInstalled( 'translatepress-multilingual/index.php' ) ) {
 				add_filter( 'sq_lateloading', '__return_true' );
 
+				//canonical and og:url of a translated page: run them through TranslatePress's own converter, so its
+				//translated slugs apply (/el/klados/ instead of /el/sector/), and keep a trailing slash on /el/
+				add_filter( 'sq_canonical_url', function ( $url ) {
+					if ( is_admin() || $url === '' || ! class_exists( 'TRP_Translate_Press' ) ) {
+						return $url;
+					}
+					$trp           = TRP_Translate_Press::get_trp_instance();
+					$settings      = get_option( 'trp_settings', false );
+					$url_converter = $trp->get_component( 'url_converter' );
+					$current_lang  = $url_converter->get_lang_from_url_string( $url_converter->cur_page_url() );
+					if ( ! empty( $current_lang ) && ! empty( $settings['default-language'] ) && $current_lang <> $settings['default-language'] ) {
+						//the way TranslatePress's own language switcher does it: to the main language first, then to the
+						//current one, so its SEO Pack translates the slug (an address that already has /el/ is kept as it is)
+						$main      = $url_converter->get_url_for_language( $settings['default-language'], $url, '' );
+						$converted = $main ? $url_converter->get_url_for_language( $current_lang, $main, '' ) : '';
+						if ( $converted ) {
+							$url = $converted;
+						}
+						$path = wp_parse_url( $url, PHP_URL_PATH );
+						if ( $path && substr( $path, -1 ) <> '/' && strpos( basename( $path ), '.' ) === false && strpos( $url, '?' ) === false ) {
+							$url = trailingslashit( $url );
+						}
+					}
+
+					return $url;
+				}, 20 );
+
 				add_filter( 'sq_sitemap_language', function ( $language ) {
 
 					add_filter( 'home_url', function ( $url ) {
@@ -54,7 +81,8 @@ class SQ_Models_Compatibility {
 							$url_converter = $trp->get_component( 'url_converter' );
 							$current_lang  = $url_converter->get_lang_from_url_string( $url_converter->cur_page_url() );
 							if ( ! empty( $current_lang ) && $current_lang <> $settings['default-language'] ) {
-								if ( ! SQ_Classes_Helpers_Tools::findStr( $url, '/' . $settings['url-slugs'][ $current_lang ] ) ) {
+								//look for /el/ in the path only: the domain can start with the same letters (https://elgriego.net)
+								if ( strpos( trailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) ), '/' . $settings['url-slugs'][ $current_lang ] . '/' ) === false ) {
 									return trailingslashit( trailingslashit( $url ) . $settings['url-slugs'][ $current_lang ] );
 								}
 							}

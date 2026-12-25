@@ -412,10 +412,13 @@ class SQ_Controllers_SeoSettings extends SQ_Classes_FrontController {
 						'version'     => SQ_VERSION,
 						'plugin_name' => _SQ_ROOT_DIR_,
 						'plugin_slug' => $plugin_slug,
-						'package_url' => sprintf( 'https://downloads.wordpress.org/plugin/%s.%s.zip', $plugin_slug, SQ_VERSION ),
+						//a unique query skips WordPress.org's download cache (up to 1 hour), so a same-version patch installs at once
+						'package_url' => sprintf( 'https://downloads.wordpress.org/plugin/%s.%s.zip?nocache=%d', $plugin_slug, SQ_VERSION, time() ),
 					) );
 
 				if ( ! is_wp_error( $output ) ) {
+					//the version stays the same, so the update routine doesn't clear the cached sitemaps
+					SQ_Classes_ObjController::getClass( 'SQ_Classes_Helpers_Cache' )->invalidateCache();
 					SQ_Classes_Error::setMessage( esc_html__( "Success!", 'squirrly-seo' ) );
 				} else {
 					SQ_Classes_Error::setError( $output->get_error_message() );

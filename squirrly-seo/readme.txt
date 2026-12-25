@@ -4,7 +4,7 @@ Donate link: https://plugin.squirrly.co/squirrly-seo-pricing/
 Tags: SEO, AEO, GEO, schema, sitemap
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 14.2.19
+Stable tag: 14.2.20
 Requires PHP: 7.0
 License: GPLv2 or later
 
@@ -135,6 +135,12 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 7. Squirrly SEO - SEO Briefcase
 
 == Changelog ==
+= 14.2.20 =
+* New: Drag the Briefcase labels to change their order.
+* Update: The SEO Snippet length counters turn red, orange or green as you type.
+* Fix: In the Briefcase, Assign Label asks you to select a label, and says when the labels could not be saved.
+* Fix: Reinstall Current Version always installs the newest files of your version.
+
 = 14.2.19 =
 * Security: Security update.
 * Update: The Google Indexing API screen is now called Google Indexing, and it starts with posts and pages selected. It sends nothing until you add your key, and then only Job Posting pages.
@@ -143,6 +149,13 @@ Type a keyword to the right of the screen and start using Squirrly Seo. Enjoy!
 * Fix: Get status says how many URLs were checked, and Remove key also clears the saved access.
 * Fix: Deleting the plugin on a multisite removes the Google key from every site.
 * Fix: No PHP 8.4 and 8.5 notices when you import an old Briefcase file or connect an AI assistant.
+* Fix: With TranslatePress, canonical and share links use the translated address, and the language sitemaps leave out pages excluded from translation.
+* Fix: No PHP warnings for sitemap requests without a path or for social images that can't be read.
+* Fix: With TranslatePress, the language sitemaps also leave out date archives, author pages and news excluded from translation.
+* Fix: With TranslatePress, the home sitemap of a language lists the home page of that language on every domain.
+* Fix: Reinstall Current Version clears the cached sitemaps.
+* Update: Focus Pages show the dates next to each line in Progress & Achievements.
+* Update: Clearer description for Google Search & Competition in All Features.
 
 = 14.2.18 =
 * New: Send your Job Posting pages to Google with the Indexing API, using your own Google service account key (LLM Indexing > Google).

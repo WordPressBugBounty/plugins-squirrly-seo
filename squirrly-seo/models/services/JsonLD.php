@@ -1371,9 +1371,10 @@ class SQ_Models_Services_JsonLD extends SQ_Models_Abstract_Seo {
 					if ( $key == 'logo' && isset( $value['url'] ) && $value['url'] <> '' ) {
 						if ( defined( 'WP_CONTENT_DIR' ) && $imagepath = str_replace( content_url(), WP_CONTENT_DIR, $value['url'] ) ) {
 							if ( file_exists( $imagepath ) ) {
-								list( $width, $height ) = @getimagesize( $imagepath );
-								$value['width']  = $width;
-								$value['height'] = $height;
+								if ( $size = @getimagesize( $imagepath ) ) {
+									$value['width']  = $size[0];
+									$value['height'] = $size[1];
+								}
 							}
 						}
 
